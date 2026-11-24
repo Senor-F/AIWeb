@@ -1,0 +1,69 @@
+# AIWeb
+
+A small browser chat for AI coding agents: [pi](https://pi.dev) and Claude Code. It runs one agent process per session, each in its own folder: pi (`pi --mode rpc`) or Claude Code (`claude -p` with stream-json), and shows them as a chat page that also works on a phone. It has no dependencies beyond Node.
+
+## Start
+
+```bash
+aiweb --cwd ~/SomeProject
+```
+
+It prints a link like `http://127.0.0.1:8787/#t=<token>`. Open it in a browser. The page remembers the token, so later visits only need `http://127.0.0.1:8787/`. Stop the server with Ctrl+C; pi shuts down with it.
+
+Options:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--cwd DIR` | current folder | Folder of the first session |
+| `--root DIR` | your home folder | Sessions can be opened in any folder under this one |
+| `--max-sessions N` | `10` | How many sessions may run at once |
+| `--port N` | `8787` | Port |
+| `--host ADDR` | `127.0.0.1` | Address to listen on. Leave it on this machine unless you know who can reach the network |
+| `--pi PATH` | `pi` | pi executable |
+| `--engine pi\|claude` | `pi` | Agent of the first session |
+| `--auth api\|subscription` | `api` | Billing of pi sessions started without a choice |
+| `--subscription-dir DIR` | `~/.pi/agent-subscription` | pi config folder holding the Claude-plan login |
+| `--claude PATH` | `claude` | Claude Code executable |
+| `--claude-permission-mode MODE` | `auto` | Claude Code permission mode; anything that would need approval is denied |
+| `--claude-model MODEL` | Claude Code's default | Model for Claude Code sessions |
+| `-- ARGS` | none | Extra arguments passed to pi, e.g. `-- --no-session` |
+
+Set `AIWEB_TOKEN` to keep the same token across restarts.
+
+## Run at boot
+
+A user service keeps it running (see `systemctl --user cat aiweb`): settings and the token live in `~/.config/aiweb/env` (`AIWEB_TOKEN`, `AIWEB_HOST`, `AIWEB_PORT`, private to the user). With lingering enabled (`loginctl enable-linger <user>`), it starts at boot without a login. Restart with `systemctl --user restart aiweb`; logs with `journalctl --user -u aiweb`.
+
+## What it does
+
+- **Parallel sessions**: several pi sessions run at once, each in its own folder, and keep working while you look at another. The session list is a sidebar on wide screens and behind the ☰ button on phones; a dot shows which are working. **+ New session** picks a folder; × closes a session (its chat stays saved).
+- **Agents**: each new session runs Pi or Claude Code. Claude Code uses its own login, settings, CLAUDE.md, skills and hooks, exactly as in a terminal, and its chats are the same ones `claude --resume` shows.
+- **Billing (pi sessions)**: Claude plan or API credits per session, switchable without losing the chat. The plan login lives in a second pi config folder (`~/.pi/agent-subscription`) that links to the normal one for settings, rules and history; log it in once with `PI_CODING_AGENT_DIR=~/.pi/agent-subscription pi auth login anthropic`.
+- **Past chats**: reopen any saved chat from the session's folder. A chat already open in another session cannot be opened twice.
+- **Folder picker**: tap the folder bar under the header to move the current session to another folder (pi restarts there with a fresh chat). Recently used folders show as shortcuts; hidden folders are behind a toggle.
+- The first message of a chat becomes its name; **✎** in the session list renames a session.
+- **Sessions talk to each other**: every pi session gets two tools from `pi-bridge.ts`: `aiweb_sessions` lists the running sessions (id, name, folder, busy) and `aiweb_send` sends one a message by id or name. The message arrives in the other chat as a prompt naming the sender and how to answer; a busy session reads it when it finishes (or before its next step with `urgent`). Sending does not wait for a reply: the answer comes back later as a new message. Each session may send 20 messages per 10 minutes, so two agents cannot loop forever. Claude Code sessions can receive messages but have no send tool.
+- Streams replies, thinking (collapsed) and tool calls with their input and output.
+- Send while pi is working to steer it; **Stop** aborts and puts queued messages back in the box.
+- **Files and images**: images that a tool returns (an agent looking at a screenshot) show under the tool line; file paths in replies and the **open** button on file tools open a viewer for images, SVG, PDF, audio/video, text and HTML (rendered with scripts off, or as source). **Files** in the billing row browses the session folder, newest first. Files are fetched with the token in a header, never in a URL, and only from inside `--root`. Tap outside the picture (or the empty area around any preview) to close the viewer; **Close** and Esc still work.
+- **Saving to a phone**: **Download** in the viewer asks the server for a one-off link (random id, not the token, valid 5 minutes) that answers as an attachment, so phone browsers save it to Downloads/Files where blob links often fail. **Share** opens the phone's share sheet (Save Image to Photos, send to another app or device); browsers offer it only over HTTPS or localhost, so the button stays hidden on a plain `http://` LAN address.
+- **Model picker** in the billing row: pi sessions list pi's configured models (grouped by provider); Claude Code sessions list the models Claude Code itself offers (Default, Opus, Sonnet, Haiku, …) and switch mid-chat. A Claude Code choice is kept for that session's restarts; `--claude-model` sets the starting model. A pi choice also becomes pi's default model, as in the terminal.
+- **New chat**, a thinking-level picker, image attach or paste, and copy buttons for replies and code blocks.
+- Chats are saved as normal pi sessions, so `pi --resume` in a terminal can pick them up.
+
+## Safety
+
+- Listens on `127.0.0.1` only, by default.
+- Every API call needs the token. The token sits in the link's `#` part, so it is not sent in requests or logged.
+- Requests whose `Host` is not this server are refused (DNS-rebinding guard), and the page has a strict Content-Security-Policy.
+- Folder browsing and switching stay inside `--root`, including through symbolic links.
+- Download links (`/download/<id>/<name>`) work without the token, so they are random, short-lived (5 minutes) and kept only in memory.
+- Each pi session gets its own key for the `/agent` endpoint (in its environment, not the page token); it can only list sessions and send them messages.
+- The page can only send a fixed list of pi commands; pi's direct `bash` command is not among them. Pi itself can still run shell commands as part of its work, exactly as in the terminal.
+
+## Files
+
+- `server.mjs`: HTTP server, pi sessions, billing and chat history.
+- `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
+- `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
+- `public/`: the page (`index.html`, `app.js`, `style.css`, `icon.svg`).

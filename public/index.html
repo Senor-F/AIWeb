@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>AIWeb</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside id="drawer" class="drawer" aria-label="Sessions">
+    <div class="drawer-head">
+      <h2>Sessions <span id="sessionCount" class="count"></span></h2>
+      <button type="button" id="drawerClose" class="ghost drawer-close">Close</button>
+    </div>
+    <ul id="sessionList" class="sessions"></ul>
+    <button type="button" id="newSession" class="ghost wide">+ New session</button>
+    <div class="history">
+      <button type="button" id="historyBtn" class="ghost wide">Past chats in this folder</button>
+      <ul id="historyList" class="history-list"></ul>
+    </div>
+  </aside>
+  <div id="scrim" class="scrim" hidden></div>
+
+  <header class="bar">
+    <button type="button" id="sessionsBtn" class="ghost icon-btn" aria-label="Sessions" title="Sessions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span id="sessionBadge" class="badge"></span>
+    </button>
+    <div class="title">
+      <span class="dot" id="statusDot" title="Status"></span>
+      <div>
+        <div class="name" id="sessionTitle">AIWeb</div>
+        <div class="sub" id="subtitle">Connecting…</div>
+      </div>
+    </div>
+    <div class="actions">
+      <select id="thinking" aria-label="Thinking level" title="Thinking level"></select>
+      <button type="button" id="newChat" class="ghost">New chat</button>
+    </div>
+  </header>
+
+  <button type="button" id="folderBtn" class="folderbar" title="Choose the folder this session works in">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    <span id="folderPath" class="path">…</span>
+    <span class="change">Change</span>
+  </button>
+  <div class="billing">
+    <label for="authSelect">Billing</label>
+    <select id="authSelect" title="Which login this session uses">
+      <option value="subscription">Claude plan</option>
+      <option value="api">API credits</option>
+    </select>
+    <span id="authNote" class="auth-note"></span>
+    <span id="ccNote" class="cc-note" hidden>Claude Code · its own login (your Claude plan)</span>
+    <select id="modelSelect" class="model-select" aria-label="Model" title="Model for this session" hidden></select>
+    <button type="button" id="filesBtn" class="ghost small push-right" title="Browse and open files in this folder">Files</button>
+  </div>
+
+  <main id="log" aria-live="polite"></main>
+
+  <div id="picker" class="picker" hidden role="dialog" aria-modal="true" aria-labelledby="pickerTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="pickerTitle">Choose a folder</h2>
+        <button type="button" id="pickerClose" class="ghost">Cancel</button>
+      </div>
+      <div class="crumbs">
+        <button type="button" id="pickerUp" class="ghost" aria-label="Up one folder">↑ Up</button>
+        <span id="pickerPath" class="path"></span>
+      </div>
+      <div id="recent" class="recent"></div>
+      <ul id="pickerList" class="dirs"></ul>
+      <div class="sheet-foot">
+        <div class="foot-left">
+          <label class="hidden-toggle"><input type="checkbox" id="pickerHidden"> Show hidden</label>
+          <label id="pickerEngineRow" class="hidden-toggle">Agent
+            <select id="pickerEngine">
+              <option value="pi">Pi</option>
+              <option value="claude">Claude Code</option>
+            </select>
+          </label>
+          <label id="pickerAuthRow" class="hidden-toggle">Bill to
+            <select id="pickerAuth">
+              <option value="subscription">Claude plan</option>
+              <option value="api">API credits</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" id="pickerUse" class="send">Use this folder</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="filesSheet" class="picker" hidden role="dialog" aria-modal="true" aria-labelledby="filesTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="filesTitle">Files</h2>
+        <button type="button" id="filesClose" class="ghost">Close</button>
+      </div>
+      <div class="crumbs">
+        <button type="button" id="filesUp" class="ghost" aria-label="Up one folder">↑ Up</button>
+        <span id="filesPath" class="path"></span>
+      </div>
+      <ul id="filesList" class="dirs files"></ul>
+      <div class="sheet-foot">
+        <label class="hidden-toggle"><input type="checkbox" id="filesHidden"> Show hidden</label>
+        <span id="filesCount" class="muted-note"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewerName">
+    <div class="viewer-head">
+      <div class="viewer-title">
+        <div id="viewerName" class="vname"></div>
+        <div id="viewerInfo" class="vinfo"></div>
+      </div>
+      <div id="viewerModes" class="vmodes"></div>
+      <button type="button" id="viewerShare" class="ghost" hidden>Share</button>
+      <button type="button" id="viewerDownload" class="ghost">Download</button>
+      <button type="button" id="viewerClose" class="ghost">Close</button>
+    </div>
+    <div id="viewerBody" class="viewer-body"></div>
+  </div>
+
+  <form id="composer" class="composer">
+    <div id="attachments" class="attachments"></div>
+    <div id="busyActions" class="busy-actions" hidden>
+      <span id="workingText" class="working">Pi is working…</span>
+      <button type="button" id="stop" class="stop">Stop</button>
+      <button type="button" id="sendNow" class="ghost" title="Stop the current work and send your message right away">Send now</button>
+    </div>
+    <div class="row">
+      <label class="attach ghost" title="Attach image">
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5 8.4 14.6a2 2 0 0 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.7-5.7L5.5 11.7a6 6 0 0 0 8.5 8.5l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="sr">Attach image</span>
+      </label>
+      <textarea id="input" rows="1" placeholder="Message Pi…" autocomplete="off"></textarea>
+      <button type="submit" id="send" class="send">Send</button>
+    </div>
+    <div class="hint" id="hint">Enter to send · Shift+Enter for a new line</div>
+  </form>
+
+  <div id="tokenGate" class="gate" hidden>
+    <form id="tokenForm">
+      <h1>AIWeb</h1>
+      <p>Paste the access link or token printed by the AIWeb server.</p>
+      <input id="tokenInput" autocomplete="off" placeholder="Token or full link">
+      <button type="submit" class="send">Connect</button>
+    </form>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
