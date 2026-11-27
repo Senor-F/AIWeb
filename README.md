@@ -48,7 +48,9 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - **Files and images**: images that a tool returns (an agent looking at a screenshot) show under the tool line; file paths in replies and the **open** button on file tools open a viewer for images, SVG, PDF, audio/video, text and HTML (rendered with scripts off, or as source). **Files** in the billing row browses the session folder, newest first. Files are fetched with the token in a header, never in a URL, and only from inside `--root`. Tap outside the picture (or the empty area around any preview) to close the viewer; **Close** and Esc still work.
 - **Saving to a phone**: **Download** in the viewer asks the server for a one-off link (random id, not the token, valid 5 minutes) that answers as an attachment, so phone browsers save it to Downloads/Files where blob links often fail. **Share** opens the phone's share sheet (Save Image to Photos, send to another app or device); browsers offer it only over HTTPS or localhost, so the button stays hidden on a plain `http://` LAN address.
 - **Model picker** in the billing row: pi sessions list pi's configured models (grouped by provider); Claude Code sessions list the models Claude Code itself offers (Default, Opus, Sonnet, Haiku, …) and switch mid-chat. A Claude Code choice is kept for that session's restarts; `--claude-model` sets the starting model. A pi choice also becomes pi's default model, as in the terminal.
-- **New chat**, a thinking-level picker, image attach or paste, and copy buttons for replies and code blocks.
+- **New chat**, a thinking-level picker, and copy buttons for replies and code blocks.
+- **Message times**: each message you send and each reply with text shows its time (hover for the full date); a date line (Today, Yesterday, or the date) marks where the day changes. Chats saved before this feature show no times.
+- **Adding files**: drag files onto the page, paste them, or use the paperclip (the only way on a phone). Images attach to the message so the agent sees them. Other files are saved in the session folder under `.aiweb-uploads/` (never overwriting; at most 25 MB each) and their path is added to the message box. Add `.aiweb-uploads/` to a project's `.gitignore` if it should not be committed.
 - Chats are saved as normal pi sessions, so `pi --resume` in a terminal can pick them up.
 
 ## Safety
@@ -66,4 +68,7 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - `server.mjs`: HTTP server, pi sessions, billing and chat history.
 - `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
-- `public/`: the page (`index.html`, `app.js`, `style.css`, `icon.svg`).
+- `uploads.mjs`: saves uploaded files in a session's `.aiweb-uploads/` folder.
+- `public/`: the page (`index.html`, `app.js`, `timestamps.js`, `drop.js`, `style.css`, `icon.svg`).
+
+The server reads the page files at start: restart the service after changing them.

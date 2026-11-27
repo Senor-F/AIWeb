@@ -330,6 +330,7 @@ async function refreshModels() {
 async function loadHistory() {
   const { messages } = await command({ type: "get_messages" });
   log.replaceChildren();
+  resetStamps();
   toolEls.clear();
   for (const m of messages) renderMessage(m);
   chatIsEmpty = !messages.some((m) => m.role === "user");
@@ -399,7 +400,10 @@ function renderUser(message) {
       }
     }
   }
+  const stamp = timeTag(message.timestamp);
+  if (stamp) node.append(stamp);
   log.append(node);
+  markDay(node, message.timestamp);
 }
 
 function toolSummary(name, args) {
@@ -499,6 +503,8 @@ function renderAssistantBody(node, message) {
   const text = contentText(message.content);
   if (text.trim() || message.usage) {
     const meta = el("div", "meta");
+    const stamp = text.trim() && timeTag(message.timestamp);
+    if (stamp) meta.append(stamp);
     if (message.usage?.cost?.total) meta.append(el("span", "", `$${message.usage.cost.total.toFixed(4)}`));
     if (text.trim()) meta.append(copyButton(() => text));
     if (meta.childElementCount) node.append(meta);
@@ -510,6 +516,7 @@ function renderMessage(message) {
   else if (message.role === "assistant") {
     const node = el("div", "msg assistant");
     log.append(node);
+    markDay(node, message.timestamp);
     renderAssistantBody(node, message);
   } else if (message.role === "toolResult") {
     setToolResult(message.toolCallId, message.content, message.isError);
@@ -606,6 +613,7 @@ function handleEvent(e) {
       } else if (e.message.role === "assistant") {
         const node = el("div", "msg assistant");
         log.append(node);
+        markDay(node, e.message.timestamp);
         streaming = { node, blocks: new Map() };
       }
       break;
@@ -923,6 +931,7 @@ async function activate(id) {
   updateActiveHeader();
   if (!id) {
     log.replaceChildren();
+    resetStamps();
     const box = el("div", "empty-state");
     const start = el("button", "send", "Start a session");
     start.type = "button";
@@ -1433,14 +1442,14 @@ function addImages(files) {
   }
 }
 $("fileInput").addEventListener("change", (e) => {
-  addImages(e.target.files);
+  addFiles(e.target.files);
   e.target.value = "";
 });
 input.addEventListener("paste", (e) => {
   const files = [...(e.clipboardData?.files || [])];
   if (files.length) {
     e.preventDefault();
-    addImages(files);
+    addFiles(files);
   }
 });
 

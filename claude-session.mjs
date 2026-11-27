@@ -69,10 +69,11 @@ function readTranscript(file) {
     if (entry.type === "ai-title" && entry.aiTitle) title = entry.aiTitle;
     if (entry.type === "custom-title" && entry.customTitle) title = entry.customTitle;
     if (entry.isSidechain || entry.isMeta || !entry.message) continue;
+    const timestamp = Date.parse(entry.timestamp) || undefined;
     if (entry.type === "user") {
       for (const m of userEntryToMessages(entry.message)) {
         if (m.role === "user" && !firstPrompt) firstPrompt = textOf(m.content);
-        messages.push(m);
+        messages.push({ ...m, timestamp });
       }
       lastAssistant = null;
     } else if (entry.type === "assistant") {
@@ -80,7 +81,7 @@ function readTranscript(file) {
       // Claude Code writes one line per content block; join lines of the same API message.
       if (lastAssistant && lastAssistant.id === entry.message.id) lastAssistant.content.push(...blocks);
       else {
-        lastAssistant = { role: "assistant", id: entry.message.id, content: blocks, stopReason: "stop" };
+        lastAssistant = { role: "assistant", id: entry.message.id, content: blocks, stopReason: "stop", timestamp };
         messages.push(lastAssistant);
       }
     }
@@ -275,8 +276,8 @@ export class ClaudeSession {
     if (ev.type === "message_start") {
       this.setBusy(true); // also covers queued prompts that start after a result
       this.finishCurrent("stop");
-      this.current = { role: "assistant", id: ev.message?.id, content: [], stopReason: "pending" };
-      this.emit({ type: "message_start", message: { role: "assistant", content: [] } });
+      this.current = { role: "assistant", id: ev.message?.id, content: [], stopReason: "pending", timestamp: Date.now() };
+      this.emit({ type: "message_start", message: { role: "assistant", content: [], timestamp: this.current.timestamp } });
     } else if (ev.type === "content_block_start" && this.current) {
       const b = ev.content_block;
       const i = ev.index;
@@ -298,8 +299,8 @@ export class ClaudeSession {
     const blocks = (r.message?.content || []).map(toPiBlock).filter(Boolean);
     if (!this.current || this.current.id !== r.message?.id) {
       this.finishCurrent("stop");
-      this.current = { role: "assistant", id: r.message?.id, content: [], stopReason: "pending" };
-      this.emit({ type: "message_start", message: { role: "assistant", content: [] } });
+      this.current = { role: "assistant", id: r.message?.id, content: [], stopReason: "pending", timestamp: Date.now() };
+      this.emit({ type: "message_start", message: { role: "assistant", content: [], timestamp: this.current.timestamp } });
     }
     for (const b of blocks) {
       this.current.content.push(b);
@@ -330,7 +331,7 @@ export class ClaudeSession {
         for (const img of command.images || []) content.push({ type: "image", source: { type: "base64", media_type: img.mimeType, data: img.data } });
         if (command.message) content.push({ type: "text", text: command.message });
         const wasBusy = this.busy;
-        const userMessage = { role: "user", content: [...(command.images || []), ...(command.message ? [{ type: "text", text: command.message }] : [])] };
+        const userMessage = { role: "user", content: [...(command.images || []), ...(command.message ? [{ type: "text", text: command.message }] : [])], timestamp: Date.now() };
         this.messages.push(userMessage);
         this.setBusy(true);
         this.emit({ type: "message_start", message: userMessage });

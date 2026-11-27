@@ -12,6 +12,7 @@ import { homedir } from "node:os";
 import { basename, dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ClaudeSession } from "./claude-session.mjs";
+import { saveUpload } from "./uploads.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(HERE, "public");
@@ -583,7 +584,7 @@ function listPiHistory(current, openFiles) {
 // ---------- HTTP ----------
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
-const STATIC = new Map(["/index.html", "/app.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
+const STATIC = new Map(["/index.html", "/app.js", "/timestamps.js", "/drop.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
 
 function tokenOk(given) {
   if (typeof given !== "string") return false;
@@ -781,6 +782,23 @@ const server = createServer(async (req, res) => {
     }
     const type = /^[\w.+-]+\/[\w.+-]+$/.test(req.headers["content-type"] || "") ? req.headers["content-type"] : "application/octet-stream";
     return send(res, 200, { url: addDownload({ data, type, name }) });
+  }
+
+  if (req.method === "POST" && path === "/upload") {
+    if (!tokenOk(req.headers["x-aiweb-token"])) return send(res, 401, { error: "Bad token" });
+    const session = sessions.get(url.searchParams.get("session"));
+    if (!session) return send(res, 404, { error: "No such session (it may have been closed)" });
+    let data;
+    try {
+      data = await readRawBody(req);
+    } catch (err) {
+      return send(res, 413, { error: err.message });
+    }
+    try {
+      return send(res, 200, { path: saveUpload(session.cwd, req.headers["x-file-name"], data) });
+    } catch (err) {
+      return send(res, 500, { error: `Could not save the file: ${err.message}` });
+    }
   }
 
   if (req.method === "GET" && path === "/folders") {

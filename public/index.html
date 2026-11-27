@@ -133,10 +133,10 @@
       <button type="button" id="sendNow" class="ghost" title="Stop the current work and send your message right away">Send now</button>
     </div>
     <div class="row">
-      <label class="attach ghost" title="Attach image">
-        <input type="file" id="fileInput" accept="image/*" multiple hidden>
+      <label class="attach ghost" title="Attach images or files (or drop them on the page)">
+        <input type="file" id="fileInput" multiple hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.5 6.5 8.4 14.6a2 2 0 0 0 2.8 2.8l8.1-8.1a4 4 0 0 0-5.7-5.7L5.5 11.7a6 6 0 0 0 8.5 8.5l6.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <span class="sr">Attach image</span>
+        <span class="sr">Attach images or files</span>
       </label>
       <textarea id="input" rows="1" placeholder="Message Pi…" autocomplete="off"></textarea>
       <button type="submit" id="send" class="send">Send</button>
@@ -153,6 +153,8 @@
     </form>
   </div>
 
+  <script src="timestamps.js"></script>
   <script src="app.js"></script>
+  <script src="drop.js"></script>
 </body>
 </html>
