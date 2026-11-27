@@ -20,6 +20,11 @@ class Clamp(Gtk.Widget):
         self.child = child
         child.set_parent(self)
 
+    def do_get_request_mode(self):
+        # Without this GTK measures the height for no width (unwrapped text), so the end of a
+        # long chat was cut off and could not be scrolled to.
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
     def do_measure(self, orientation, for_size):
         if orientation == Gtk.Orientation.VERTICAL and for_size >= 0:
             for_size = min(for_size, self.maximum)
