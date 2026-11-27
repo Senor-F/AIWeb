@@ -1,0 +1,32 @@
+/* AIWeb native app styles; colours follow the GTK theme where possible. */
+.chat { padding: 16px 20px; }
+.msg { padding: 10px 14px; border-radius: 12px; }
+.msg.user { background: alpha(@accent_bg_color, 0.18); margin-left: 80px; }
+.msg.assistant { background: alpha(currentColor, 0.04); margin-right: 40px; }
+.system { color: alpha(currentColor, 0.6); font-style: italic; padding: 2px 14px; }
+.system.error, .error .tool-state { color: @error_color; font-style: normal; }
+.meta { color: alpha(currentColor, 0.55); font-size: 0.85em; }
+.code { font-family: monospace; font-size: 0.92em; }
+.codebox { background: alpha(currentColor, 0.07); border-radius: 6px; padding: 8px 10px; }
+.tool { background: alpha(currentColor, 0.04); border-radius: 6px; padding: 3px 8px; }
+.tool-name { font-weight: bold; font-family: monospace; }
+.tool-arg { font-family: monospace; color: alpha(currentColor, 0.75); }
+.tool-state { color: alpha(currentColor, 0.55); font-size: 0.85em; }
+.tool.done .tool-state { color: @success_color; }
+.tool-body { padding: 6px 0 4px 18px; }
+.section { font-weight: bold; font-size: 0.85em; color: alpha(currentColor, 0.6); }
+.thinking { color: alpha(currentColor, 0.65); font-style: italic; }
+.composer { padding: 8px 12px 6px; border-top: 1px solid alpha(currentColor, 0.12); }
+.input { padding: 8px; font-size: 1.05em; }
+.thumb { border-radius: 6px; }
+.folder { font-size: 0.9em; padding: 2px 12px; margin: 4px 8px 0; }
+.sidebar-head { padding: 8px 6px 8px 12px; }
+.heading { font-weight: bold; }
+.dot-busy { color: @warning_color; }
+.dot-idle { color: @success_color; }
+.dot-down { color: alpha(currentColor, 0.35); }
+.title { font-weight: bold; }
+.subtitle { font-size: 0.85em; color: alpha(currentColor, 0.6); }
+.dialog-body { padding: 16px; }
+.chat-row { padding: 6px 8px; }
+button.small { min-height: 20px; min-width: 20px; padding: 2px 6px; }

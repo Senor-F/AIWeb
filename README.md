@@ -30,6 +30,28 @@ Options:
 
 Set `AIWEB_TOKEN` to keep the same token across restarts.
 
+## Desktop app (Linux and Windows)
+
+`app/aiweb-app.mjs` opens AIWeb in its own window (no tabs or address bar, own taskbar entry) through a Chromium-family browser with a separate profile: Chromium, Chrome, Brave, Edge or Vivaldi, also as a Flatpak on Linux; Edge ships with Windows. Without one it opens the default browser.
+
+- It reads `AIWEB_TOKEN`, `AIWEB_HOST` and `AIWEB_PORT` from the service's env file (`~/.config/aiweb/env`; on Windows `%APPDATA%\aiweb\env`) or the environment. With no token it creates one there, readable only by you.
+- If AIWeb already runs there (the user service), the window uses it. Otherwise the app starts a server (first session in your home folder, or `--cwd DIR`) and stops it when the window closes.
+- `--print` shows the server state and the browser command (token hidden) without opening anything; `--browser PATH` (or `AIWEB_BROWSER`) picks the browser.
+- Linux menu entry: `app/install-linux.sh` (remove with `--remove`).
+- Windows Start menu entry: `powershell -ExecutionPolicy Bypass -File app\install-windows.ps1` (`-Desktop` adds a desktop shortcut, `-Remove` takes them out). Needs Node.js 20 or newer, and pi and/or Claude Code on `PATH`. The console window starts minimized and holds the server log.
+- `app/icon.ico` is built from `public/icon.svg` by `app/make-icon.sh`.
+
+## Native app (Linux, no browser)
+
+`native/aiweb-native` is a GTK 4 desktop client (Python + PyGObject, which SteamOS, KDE and GNOME ship; nothing to install). It talks to the same server API, with the same env file and the same reuse-or-start-a-server rule as the desktop app above (`--cwd DIR` for a started server's first session).
+
+- Sessions sidebar (F9) with state, rename and close; new session (Ctrl+Shift+N) with folder, agent and billing; folder bar moves a session.
+- Streaming replies with Markdown, thinking, expandable tool lines (with **open** for files, in the desktop's default app), tool images (click for full size), time, cost and copy.
+- Enter sends, Shift+Enter new line; Steer, Send now and Stop while busy; new chat (Ctrl+N), past chats, model, thinking and billing.
+- Images attach to the message; other files upload to the session folder and their path is added. Attach button, drag and drop, or Ctrl+V.
+- Agent questions (confirm, choice, text) open as dialogs.
+- Menu entry: `native/install-linux.sh` (remove with `--remove`).
+
 ## Run at boot
 
 A user service keeps it running (see `systemctl --user cat aiweb`): settings and the token live in `~/.config/aiweb/env` (`AIWEB_TOKEN`, `AIWEB_HOST`, `AIWEB_PORT`, private to the user). With lingering enabled (`loginctl enable-linger <user>`), it starts at boot without a login. Restart with `systemctl --user restart aiweb`; logs with `journalctl --user -u aiweb`.
@@ -48,7 +70,9 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - **Files and images**: images that a tool returns (an agent looking at a screenshot) show under the tool line; file paths in replies and the **open** button on file tools open a viewer for images, SVG, PDF, audio/video, text and HTML (rendered with scripts off, or as source). **Files** in the billing row browses the session folder, newest first. Files are fetched with the token in a header, never in a URL, and only from inside `--root`. Tap outside the picture (or the empty area around any preview) to close the viewer; **Close** and Esc still work.
 - **Saving to a phone**: **Download** in the viewer asks the server for a one-off link (random id, not the token, valid 5 minutes) that answers as an attachment, so phone browsers save it to Downloads/Files where blob links often fail. **Share** opens the phone's share sheet (Save Image to Photos, send to another app or device); browsers offer it only over HTTPS or localhost, so the button stays hidden on a plain `http://` LAN address.
 - **Model picker** in the billing row: pi sessions list pi's configured models (grouped by provider); Claude Code sessions list the models Claude Code itself offers (Default, Opus, Sonnet, Haiku, …) and switch mid-chat. A Claude Code choice is kept for that session's restarts; `--claude-model` sets the starting model. A pi choice also becomes pi's default model, as in the terminal.
-- **New chat**, a thinking-level picker, image attach or paste, and copy buttons for replies and code blocks.
+- **New chat**, a thinking-level picker, and copy buttons for replies and code blocks.
+- **Message times**: each message you send and each reply with text shows its time (hover for the full date); a date line (Today, Yesterday, or the date) marks where the day changes. Chats saved before this feature show no times.
+- **Adding files**: drag files onto the page, paste them, or use the paperclip (the only way on a phone). Images attach to the message so the agent sees them. Other files are saved in the session folder under `.aiweb-uploads/` (never overwriting; at most 25 MB each) and their path is added to the message box. Add `.aiweb-uploads/` to a project's `.gitignore` if it should not be committed.
 - Chats are saved as normal pi sessions, so `pi --resume` in a terminal can pick them up.
 
 ## Safety
@@ -63,7 +87,13 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 
 ## Files
 
-- `server.mjs`: HTTP server, pi sessions, billing and chat history.
+- `server.mjs`: HTTP server and routes; start-up and shutdown.
+- `config.mjs`, `http-util.mjs`, `files.mjs`, `sessions.mjs`, `pi-session.mjs`, `history.mjs`: options, HTTP helpers, files and downloads, the session list, pi sessions, chat history.
 - `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
-- `public/`: the page (`index.html`, `app.js`, `style.css`, `icon.svg`).
+- `spawn-util.mjs`: starts pi and Claude Code alike on Linux and Windows (npm's `.cmd` shims).
+- `app/`: the desktop app launcher, browser finder, menu installers and icon.
+- `uploads.mjs`: saves uploaded files in a session's `.aiweb-uploads/` folder.
+- `public/`: the page (`index.html`, `util.js`, `connection.js`, `render.js`, `sessions.js`, `viewer.js`, `app.js`, `timestamps.js`, `drop.js`, `style.css`, `icon.svg`).
+
+The server reads the page files at start: restart the service after changing them.

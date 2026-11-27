@@ -1,0 +1,208 @@
+// AIWeb pi session: one `pi --mode rpc` child process, relayed as events through hooks.
+
+import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, realpathSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { COMMAND_TIMEOUT_MS, PI_BRIDGE, fail, ok, opts } from "./config.mjs";
+import { listPiHistory } from "./history.mjs";
+import { execTool, spawnTool } from "./spawn-util.mjs";
+
+// ---------- billing: which pi config folder (and so which login) a session uses ----------
+
+function piEnv(auth) {
+  const env = { ...process.env };
+  if (auth === "subscription") env.PI_CODING_AGENT_DIR = opts.subscriptionDir;
+  return env;
+}
+
+// Where a session's bridge reaches this server. The key only allows listing and messaging sessions.
+function agentUrl() {
+  const host = opts.host === "0.0.0.0" ? "127.0.0.1" : opts.host === "::" ? "::1" : opts.host;
+  return `http://${host.includes(":") ? `[${host}]` : host}:${opts.port}`;
+}
+
+// Ask pi whether a billing mode has a working Anthropic login. Never reads the credentials itself.
+export function checkAuth(auth) {
+  if (auth === "subscription" && !existsSync(opts.subscriptionDir)) return Promise.resolve(false);
+  return new Promise((done) => {
+    execTool(opts.pi, ["auth", "check", "--provider", "anthropic"], { env: piEnv(auth), timeout: 30_000 }, (err, stdout) =>
+      done(!err && stdout.trim() === "ready"),
+    );
+  });
+}
+
+// hooks: { broadcast(record), publish(), isShuttingDown(), log(text) }, as for ClaudeSession.
+export class Session {
+  constructor(cwd, auth, hooks) {
+    this.hooks = hooks;
+    this.engine = "pi";
+    this.id = randomUUID().slice(0, 8);
+    this.cwd = cwd;
+    this.auth = auth;
+    this.name = "";
+    this.busy = false;
+    this.created = Date.now();
+    this.child = null;
+    this.pending = new Map(); // command id -> { done, timer }
+    this.buffer = Buffer.alloc(0);
+    this.restartTimer = null;
+    this.closing = false;
+    this.agentKey = randomBytes(24).toString("base64url");
+    this.sentMessages = []; // send times, for the message limit
+  }
+
+  info() {
+    return { id: this.id, engine: this.engine, cwd: this.cwd, auth: this.auth, name: this.name, busy: this.busy, running: Boolean(this.child), created: this.created };
+  }
+
+  start() {
+    this.restartTimer = null;
+    const env = { ...piEnv(this.auth), AIWEB_AGENT_URL: agentUrl(), AIWEB_AGENT_KEY: this.agentKey };
+    const child = spawnTool(opts.pi, ["--mode", "rpc", "-e", PI_BRIDGE, ...opts.piArgs], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    this.child = child;
+    this.buffer = Buffer.alloc(0);
+    console.log(`[${this.id}] pi started (pid ${child.pid}, ${this.auth}) in ${this.cwd}`);
+
+    // Split only on LF: Unicode line separators are valid inside JSON strings.
+    child.stdout.on("data", (chunk) => {
+      this.buffer = Buffer.concat([this.buffer, chunk]);
+      let nl;
+      while ((nl = this.buffer.indexOf(0x0a)) !== -1) {
+        let line = this.buffer.subarray(0, nl).toString("utf8");
+        this.buffer = this.buffer.subarray(nl + 1);
+        if (line.endsWith("\r")) line = line.slice(0, -1);
+        if (line) this.onRecord(line);
+      }
+    });
+    child.stderr.on("data", (chunk) => process.stderr.write(`[${this.id}] ${chunk}`));
+    child.on("error", (err) => console.error(`[${this.id}] pi failed to start: ${err.message}`));
+    child.on("exit", (code, signal) => {
+      console.log(`[${this.id}] pi exited (code ${code}, signal ${signal})`);
+      if (this.child === child) this.child = null;
+      this.busy = false;
+      for (const [id, { done, timer }] of this.pending) {
+        clearTimeout(timer);
+        done({ type: "response", id, success: false, error: "pi exited" });
+      }
+      this.pending.clear();
+      if (!this.hooks.isShuttingDown() && !this.closing) {
+        this.hooks.broadcast({ type: "aiweb_status", sid: this.id, status: "pi_exited", code, signal });
+        this.restartTimer = setTimeout(() => this.start(), 2000);
+      }
+      this.hooks.publish();
+    });
+    this.hooks.broadcast({ type: "aiweb_status", sid: this.id, status: "pi_started", cwd: this.cwd });
+    this.hooks.publish();
+  }
+
+  onRecord(line) {
+    let record;
+    try {
+      record = JSON.parse(line);
+    } catch {
+      return; // stdout is protocol-only; ignore anything malformed
+    }
+    if (record.type === "response" && record.id && this.pending.has(record.id)) {
+      const { done, timer } = this.pending.get(record.id);
+      clearTimeout(timer);
+      this.pending.delete(record.id);
+      done(record);
+      return;
+    }
+    if (record.type === "agent_start" && !this.busy) {
+      this.busy = true;
+      this.hooks.publish();
+    } else if (record.type === "agent_settled" && this.busy) {
+      this.busy = false;
+      this.hooks.publish();
+    } else if (record.type === "session_info_changed") {
+      this.name = record.name || "";
+      this.hooks.publish();
+    }
+    this.hooks.broadcast({ ...record, sid: this.id });
+  }
+
+  send(command) {
+    return new Promise((done) => {
+      if (!this.child) return done(fail("pi is not running"));
+      // UI responses carry pi's own request id and get no reply.
+      if (command.type === "extension_ui_response") {
+        this.child.stdin.write(JSON.stringify(command) + "\n");
+        return done(ok());
+      }
+      const id = randomUUID();
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        done({ type: "response", id, success: false, error: "Timed out waiting for pi" });
+      }, COMMAND_TIMEOUT_MS);
+      this.pending.set(id, { done, timer });
+      this.child.stdin.write(JSON.stringify({ ...command, id }) + "\n");
+    });
+  }
+
+  // Orderly shutdown: close stdin, then SIGTERM if pi takes too long.
+  stop() {
+    if (this.restartTimer) clearTimeout(this.restartTimer);
+    const child = this.child;
+    if (!child) return Promise.resolve();
+    return new Promise((done) => {
+      child.once("exit", done);
+      child.stdin.end();
+      setTimeout(() => child.kill("SIGTERM"), 5000).unref();
+    });
+  }
+
+  // Pi cannot change folders while running, so stop it and start a new one there.
+  async moveTo(dir) {
+    this.closing = true;
+    await this.stop();
+    this.closing = false;
+    this.cwd = dir;
+    this.name = "";
+    this.start();
+  }
+
+  // Real path, so the same chat compares equal from either pi config folder.
+  async currentFile() {
+    const state = await this.send({ type: "get_state" });
+    const file = state.success ? state.data?.sessionFile : undefined;
+    if (!file) return undefined;
+    try {
+      return realpathSync(file);
+    } catch {
+      return join(realpathSync(dirname(file)), basename(file)); // chat not written yet
+    }
+  }
+
+  async history(openFiles) {
+    return listPiHistory(await this.currentFile(), openFiles);
+  }
+
+  async resume(file, openFiles) {
+    const current = await this.currentFile();
+    if (!current) return fail("This session is not being saved, so it cannot resume chats.");
+    // Only files from this folder's own history, by plain file name.
+    if (typeof file !== "string" || basename(file) !== file || !file.endsWith(".jsonl")) return fail("Bad chat file");
+    const target = join(dirname(current), file);
+    if (openFiles.has(target)) return fail("That chat is already open in another session.");
+    const result = await this.send({ type: "switch_session", sessionPath: target });
+    if (result.success) {
+      const state = await this.send({ type: "get_state" });
+      this.name = state.data?.sessionName || "";
+      this.hooks.publish();
+    }
+    return result;
+  }
+
+  // Restart with the other login, then reopen the same chat so nothing is lost.
+  async changeAuth(auth) {
+    const file = await this.currentFile();
+    this.closing = true;
+    await this.stop();
+    this.closing = false;
+    this.auth = auth;
+    this.start();
+    if (file && existsSync(file)) await this.send({ type: "switch_session", sessionPath: file });
+    this.hooks.publish();
+  }
+}

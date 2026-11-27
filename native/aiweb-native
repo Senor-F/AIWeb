@@ -1,0 +1,15 @@
+#!/usr/bin/env python3
+"""AIWeb native app (GTK 4): a desktop chat for pi and Claude Code sessions, no web browser.
+
+Uses the running AIWeb server (e.g. the user service) or starts one and stops it on quit.
+Needs Python 3 with PyGObject and GTK 4 (shipped with SteamOS, GNOME and KDE desktops).
+"""
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from aiweb_native.app import main  # noqa: E402
+
+sys.exit(main(sys.argv))

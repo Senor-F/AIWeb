@@ -1,0 +1,181 @@
+"""The chat log: messages, streaming replies and tool lines for one session at a time."""
+
+from gi.repository import GLib, Gtk
+
+from .widgets import MarkdownBox, ToolRow, clock, copy_button, label, picture, text_of, texture_from_base64
+
+
+class ChatView(Gtk.ScrolledWindow):
+    def __init__(self):
+        super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["chat"])
+        self.set_child(Gtk.Viewport(child=self.box, scroll_to_focus=False))
+        self.cwd = ""
+        self.tools = {}  # toolCallId -> ToolRow
+        self.stream = None  # {"node": Box, "blocks": {index: (kind, widget, text)}}
+        self._stick = True
+        self._render_queued = False
+        adj = self.get_vadjustment()
+        adj.connect("value-changed", self._on_scroll)
+        adj.connect("changed", self._follow)
+
+    # ---------- scrolling: follow new output only when already at the bottom ----------
+
+    def _on_scroll(self, adj):
+        self._stick = adj.get_upper() - adj.get_value() - adj.get_page_size() < 120
+
+    def _follow(self, adj):
+        if self._stick:
+            adj.set_value(adj.get_upper() - adj.get_page_size())
+
+    def to_end(self):
+        self._stick = True
+        GLib.idle_add(lambda: self._follow(self.get_vadjustment()))
+
+    # ---------- basic lines ----------
+
+    def clear(self):
+        while (child := self.box.get_first_child()) is not None:
+            self.box.remove(child)
+        self.tools.clear()
+        self.stream = None
+
+    def system(self, text, error=False):
+        self.box.append(label(text, ["system", "error"] if error else ["system"]))
+
+    def placeholder(self, text, button_label, on_click):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, vexpand=True)
+        box.append(label(text, ["system"], selectable=False))
+        b = Gtk.Button(label=button_label, halign=Gtk.Align.CENTER, css_classes=["suggested-action"])
+        b.connect("clicked", lambda *_: on_click())
+        box.append(b)
+        self.box.append(box)
+
+    def _bubble(self, role, timestamp):
+        node = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=["msg", role])
+        if role == "user":
+            node.set_halign(Gtk.Align.END)
+        self.box.append(node)
+        return node
+
+    # ---------- whole messages ----------
+
+    def add_user(self, message):
+        node = self._bubble("user", message.get("timestamp"))
+        node.append(label(text_of(message.get("content"))))
+        for c in message.get("content") if isinstance(message.get("content"), list) else []:
+            if c.get("type") == "image" and c.get("data"):
+                node.append(picture(texture_from_base64(c["data"]), 160))
+        stamp = clock(message.get("timestamp"))
+        if stamp:
+            node.append(label(stamp, ["meta"], selectable=False, wrap=False))
+
+    def add_message(self, message):
+        role = message.get("role")
+        if role == "user":
+            self.add_user(message)
+        elif role == "assistant":
+            self.fill_assistant(self._bubble("assistant", message.get("timestamp")), message)
+        elif role == "toolResult":
+            self.tool_result(message.get("toolCallId"), message.get("content"), message.get("isError"))
+
+    def fill_assistant(self, node, message):
+        while (child := node.get_first_child()) is not None:
+            node.remove(child)
+        for c in message.get("content") or []:
+            kind = c.get("type")
+            if kind == "text" and c.get("text", "").strip():
+                node.append(MarkdownBox(c["text"]))
+            elif kind == "thinking" and (c.get("thinking") or "").strip():
+                node.append(self._thinking(c["thinking"], "Thinking"))
+            elif kind == "toolCall":
+                row = self.tools.get(c.get("id"))
+                if row:
+                    row.get_parent() and row.get_parent().remove(row)
+                    row.set_args(c.get("arguments"))
+                else:
+                    row = self._tool(c.get("id"), c.get("name"), c.get("arguments"))
+                node.append(row)
+        if message.get("stopReason") == "error" and message.get("errorMessage"):
+            node.append(label(message["errorMessage"], ["system", "error"]))
+        if message.get("stopReason") == "aborted":
+            node.append(label("Stopped.", ["system"]))
+        self._meta(node, message)
+
+    def _meta(self, node, message):
+        text = text_of(message.get("content"))
+        meta = Gtk.Box(spacing=8, css_classes=["meta"])
+        if text.strip() and message.get("timestamp"):
+            meta.append(label(clock(message["timestamp"]), selectable=False, wrap=False))
+        cost = ((message.get("usage") or {}).get("cost") or {}).get("total")
+        if cost:
+            meta.append(label(f"${cost:.4f}", selectable=False, wrap=False))
+        if text.strip():
+            meta.append(copy_button(lambda: text))
+        if meta.get_first_child():
+            node.append(meta)
+
+    def _thinking(self, text, title):
+        body = label(text, ["thinking"])
+        return Gtk.Expander(label=title, child=body, css_classes=["thinking-box"])
+
+    def _tool(self, tool_id, name, args):
+        row = ToolRow(name or "tool", args, self)
+        if tool_id:
+            self.tools[tool_id] = row
+        return row
+
+    def tool_running(self, tool_id):
+        if tool_id in self.tools:
+            self.tools[tool_id].set_running()
+
+    def tool_result(self, tool_id, content, is_error):
+        if tool_id in self.tools:
+            self.tools[tool_id].set_result(content, is_error)
+
+    # ---------- streaming ----------
+
+    def stream_start(self, message):
+        self.stream = {"node": self._bubble("assistant", message.get("timestamp")), "blocks": {}}
+
+    def stream_update(self, ev):
+        if not self.stream:
+            return
+        i, kind, blocks = ev.get("contentIndex"), ev.get("type"), self.stream["blocks"]
+        if kind == "text_start":
+            blocks[i] = ["text", MarkdownBox(), ""]
+            self.stream["node"].append(blocks[i][1])
+        elif kind == "thinking_start":
+            blocks[i] = ["thinking", self._thinking("", "Thinking…"), ""]
+            self.stream["node"].append(blocks[i][1])
+        elif kind in ("text_delta", "thinking_delta") and i in blocks:
+            blocks[i][2] += ev.get("delta", "")
+            self._queue_render()
+        elif kind == "toolcall_start":
+            row = self._tool(ev.get("id"), ev.get("toolName"), None)
+            blocks[i] = ["tool", row, ""]
+            self.stream["node"].append(row)
+        elif kind == "toolcall_end":
+            call = ev.get("toolCall") or {}
+            if call.get("id") in self.tools:
+                self.tools[call["id"]].set_args(call.get("arguments"))
+
+    def _queue_render(self):
+        if not self._render_queued:
+            self._render_queued = True
+            GLib.timeout_add(60, self._render_stream)
+
+    def _render_stream(self):
+        self._render_queued = False
+        for kind, widget, text in (self.stream or {}).get("blocks", {}).values():
+            if kind == "text":
+                widget.set_text(text)
+            elif kind == "thinking":
+                widget.get_child().set_text(text)
+        return False
+
+    def stream_end(self, message):
+        if not self.stream:
+            self.stream_start(message)
+        self.fill_assistant(self.stream["node"], message)
+        self.stream = None

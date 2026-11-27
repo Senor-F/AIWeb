@@ -101,6 +101,16 @@ main {
 }
 .msg.user img { max-width: 220px; border-radius: 8px; display: block; margin-top: 6px; }
 .msg.assistant { align-self: stretch; }
+.stamp { color: var(--muted); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.msg.user .stamp { display: block; text-align: right; margin-top: 4px; white-space: nowrap; }
+.day-line { align-self: center; color: var(--muted); font-size: 0.78rem; padding: 2px 12px; border: 1px solid var(--line); border-radius: 999px; }
+body.dragging::after {
+  content: "Drop to attach (images) or upload to the session folder (other files)";
+  position: fixed; inset: 10px; z-index: 100; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px;
+  border: 3px dashed var(--accent); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 85%, transparent); color: var(--accent); font-size: 1.1rem; font-weight: 600;
+}
 .msg.system { align-self: center; color: var(--muted); font-size: 0.85rem; text-align: center; }
 .msg.system.error { color: var(--danger); }
 

@@ -1,0 +1,338 @@
+"use strict";
+
+// ---------- rendering ----------
+
+const toolEls = new Map(); // toolCallId -> details element
+let streaming = null; // { node, blocks: Map(contentIndex -> {kind, node, text}) }
+
+function nearBottom() {
+  return log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+}
+function scrollToEnd(force) {
+  if (force || nearBottom()) requestAnimationFrame(() => (log.scrollTop = log.scrollHeight));
+}
+
+function systemLine(text, isError) {
+  const stick = nearBottom();
+  log.append(el("div", `msg system${isError ? " error" : ""}`, text));
+  scrollToEnd(stick);
+}
+
+function contentText(content) {
+  if (typeof content === "string") return content;
+  return (content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
+}
+
+function renderUser(message) {
+  const node = el("div", "msg user");
+  node.append(document.createTextNode(contentText(message.content)));
+  if (Array.isArray(message.content)) {
+    for (const c of message.content) {
+      if (c.type === "image") {
+        const img = el("img");
+        img.src = `data:${c.mimeType};base64,${c.data}`;
+        img.alt = "Attached image";
+        node.append(img);
+      }
+    }
+  }
+  const stamp = timeTag(message.timestamp);
+  if (stamp) node.append(stamp);
+  log.append(node);
+  markDay(node, message.timestamp);
+}
+
+function toolSummary(name, args) {
+  if (!args) return "";
+  return args.command ?? args.path ?? args.file_path ?? args.pattern ?? args.url ?? args.query ?? JSON.stringify(args);
+}
+
+const toolPath = (args) => (args && typeof (args.path ?? args.file_path) === "string" ? args.path ?? args.file_path : null);
+
+// File tools get an "open" button in their summary line.
+function setToolOpen(d, args) {
+  d.querySelector(".open")?.remove();
+  const path = toolPath(args);
+  if (!path) return;
+  const b = el("button", "ghost open", "open");
+  b.type = "button";
+  b.title = `Open ${path}`;
+  b.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    openFile(path);
+  });
+  d.querySelector(".state").before(b);
+}
+
+function makeTool(id, name, args) {
+  const d = el("details", "tool running");
+  const s = el("summary");
+  s.append(el("span", "name", name), el("span", "arg", String(toolSummary(name, args)).split("\n")[0]), el("span", "state", "…"));
+  const body = el("div", "body");
+  d.append(s, body);
+  d.dataset.args = args ? JSON.stringify(args, null, 2) : "";
+  toolEls.set(id, d);
+  setToolOpen(d, args);
+  fillTool(d);
+  return d;
+}
+
+function fillTool(d, resultText) {
+  const body = d.querySelector(".body");
+  body.replaceChildren();
+  if (d.dataset.args) body.append(el("div", "section", "Input"), document.createTextNode(d.dataset.args));
+  if (resultText !== undefined) body.append(el("div", "section", "Result"), document.createTextNode(resultText || "(no output)"));
+}
+
+// Images a tool returned (e.g. an agent looking at a screenshot) show under the tool line.
+function showToolImages(d, content) {
+  const images = Array.isArray(content) ? content.filter((c) => c.type === "image" && c.data) : [];
+  d.toolImages?.remove();
+  d.toolImages = null;
+  if (!images.length) return;
+  const strip = el("div", "tool-images");
+  images.forEach((img, n) => {
+    const tag = el("img");
+    tag.src = `data:${img.mimeType};base64,${img.data}`;
+    tag.alt = `Image from ${d.querySelector(".name").textContent}`;
+    tag.addEventListener("click", () => openBlob(base64Blob(img.data, img.mimeType), `${d.querySelector(".arg").textContent || "image"}${images.length > 1 ? ` (${n + 1})` : ""}`));
+    strip.append(tag);
+  });
+  d.after(strip);
+  d.toolImages = strip;
+}
+
+function setToolResult(id, content, isError) {
+  const d = toolEls.get(id);
+  if (!d) return;
+  fillTool(d, contentText(content));
+  showToolImages(d, content);
+  d.className = `tool ${isError ? "error" : "done"}`;
+  d.querySelector(".state").textContent = isError ? "failed" : "done";
+}
+
+function renderAssistantBody(node, message) {
+  node.replaceChildren();
+  for (const c of message.content || []) {
+    if (c.type === "text" && c.text.trim()) {
+      const t = el("div", "text");
+      renderMarkdownInto(t, c.text);
+      node.append(t);
+    } else if (c.type === "thinking" && (c.thinking || "").trim()) {
+      const d = el("details", "thinking");
+      d.append(el("summary", "", "Thinking"), el("div", "body", c.thinking));
+      node.append(d);
+    } else if (c.type === "toolCall") {
+      const existing = toolEls.get(c.id);
+      if (existing) {
+        existing.dataset.args = JSON.stringify(c.arguments, null, 2);
+        existing.querySelector(".arg").textContent = String(toolSummary(c.name, c.arguments)).split("\n")[0];
+        setToolOpen(existing, c.arguments);
+        node.append(existing);
+        if (existing.toolImages) existing.after(existing.toolImages);
+      } else node.append(makeTool(c.id, c.name, c.arguments));
+    }
+  }
+  if (message.stopReason === "error" && message.errorMessage) node.append(el("div", "msg system error", message.errorMessage));
+  if (message.stopReason === "aborted") node.append(el("div", "msg system", "Stopped."));
+  const text = contentText(message.content);
+  if (text.trim() || message.usage) {
+    const meta = el("div", "meta");
+    const stamp = text.trim() && timeTag(message.timestamp);
+    if (stamp) meta.append(stamp);
+    if (message.usage?.cost?.total) meta.append(el("span", "", `$${message.usage.cost.total.toFixed(4)}`));
+    if (text.trim()) meta.append(copyButton(() => text));
+    if (meta.childElementCount) node.append(meta);
+  }
+}
+
+function renderMessage(message) {
+  if (message.role === "user") renderUser(message);
+  else if (message.role === "assistant") {
+    const node = el("div", "msg assistant");
+    log.append(node);
+    markDay(node, message.timestamp);
+    renderAssistantBody(node, message);
+  } else if (message.role === "toolResult") {
+    setToolResult(message.toolCallId, message.content, message.isError);
+  }
+}
+
+// Streaming: build blocks as deltas arrive; message_end replaces them with the final message.
+let renderQueued = false;
+function queueStreamRender() {
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    if (!streaming) return;
+    const stick = nearBottom();
+    for (const b of streaming.blocks.values()) {
+      if (b.kind === "text") renderMarkdownInto(b.node, b.text);
+      else if (b.kind === "thinking") b.node.querySelector(".body").textContent = b.text;
+    }
+    scrollToEnd(stick);
+  });
+}
+
+function onAssistantUpdate(ev) {
+  if (!streaming) return;
+  const i = ev.contentIndex;
+  const blocks = streaming.blocks;
+  switch (ev.type) {
+    case "text_start": {
+      const node = el("div", "text");
+      blocks.set(i, { kind: "text", node, text: "" });
+      streaming.node.append(node);
+      break;
+    }
+    case "thinking_start": {
+      const node = el("details", "thinking");
+      node.append(el("summary", "", "Thinking…"), el("div", "body"));
+      blocks.set(i, { kind: "thinking", node, text: "" });
+      streaming.node.append(node);
+      break;
+    }
+    case "text_delta":
+    case "thinking_delta": {
+      const b = blocks.get(i);
+      if (b) {
+        b.text += ev.delta;
+        queueStreamRender();
+      }
+      break;
+    }
+    case "toolcall_start": {
+      const node = makeTool(ev.id, ev.toolName, null);
+      blocks.set(i, { kind: "tool", node });
+      streaming.node.append(node);
+      scrollToEnd();
+      break;
+    }
+    case "toolcall_end": {
+      const d = toolEls.get(ev.toolCall.id);
+      if (d) {
+        d.dataset.args = JSON.stringify(ev.toolCall.arguments, null, 2);
+        d.querySelector(".arg").textContent = String(toolSummary(ev.toolCall.name, ev.toolCall.arguments)).split("\n")[0];
+        setToolOpen(d, ev.toolCall.arguments);
+        fillTool(d);
+      }
+      break;
+    }
+  }
+}
+
+function handleEvent(e) {
+  if (e.type === "aiweb_sessions") return onSessions(e);
+  if (e.sid !== activeId) return; // other sessions only update the list (via aiweb_sessions)
+  switch (e.type) {
+    case "aiweb_status":
+      if (e.status === "pi_exited") setStatus("down", "Pi stopped; restarting…");
+      if (e.status === "pi_started" && loadedId === activeId) {
+        loadedId = null;
+        setTimeout(() => activate(activeId), 1000);
+      }
+      break;
+    case "agent_start":
+      setBusy(true);
+      break;
+    case "agent_settled":
+      setBusy(false);
+      describeModel();
+      break;
+    case "message_start":
+      if (e.message.role === "user") {
+        const stick = nearBottom();
+        renderUser(e.message);
+        scrollToEnd(stick || true);
+      } else if (e.message.role === "assistant") {
+        const node = el("div", "msg assistant");
+        log.append(node);
+        markDay(node, e.message.timestamp);
+        streaming = { node, blocks: new Map() };
+      }
+      break;
+    case "message_update":
+      if (e.assistantMessageEvent) onAssistantUpdate(e.assistantMessageEvent);
+      break;
+    case "message_end":
+      if (e.message.role === "assistant") {
+        const stick = nearBottom();
+        if (!streaming) {
+          streaming = { node: el("div", "msg assistant"), blocks: new Map() };
+          log.append(streaming.node);
+        }
+        renderAssistantBody(streaming.node, e.message);
+        streaming = null;
+        scrollToEnd(stick);
+      } else if (e.message.role === "toolResult") {
+        setToolResult(e.message.toolCallId, e.message.content, e.message.isError);
+      }
+      break;
+    case "tool_execution_start": {
+      const d = toolEls.get(e.toolCallId);
+      if (d) d.querySelector(".state").textContent = "running";
+      break;
+    }
+    case "tool_execution_end":
+      setToolResult(e.toolCallId, e.result?.content, e.isError);
+      break;
+    case "queue_update": {
+      const n = (e.steering?.length || 0) + (e.followUp?.length || 0);
+      $("hint").textContent = n ? `${n} message${n > 1 ? "s" : ""} queued for Pi` : "Enter to send · Shift+Enter for a new line";
+      break;
+    }
+    case "compaction_start":
+      systemLine("Compacting the conversation to save context…");
+      break;
+    case "compaction_end":
+      systemLine(e.aborted ? "Compaction stopped." : "Conversation compacted.");
+      break;
+    case "auto_retry_start":
+      systemLine(`Provider error, retrying${e.attempt ? ` (attempt ${e.attempt})` : ""}…`);
+      break;
+    case "thinking_level_changed":
+      thinkingSelect.value = e.level;
+      break;
+    case "aiweb_notice":
+      systemLine(e.text, e.error);
+      break;
+    case "extension_error":
+      systemLine(`Extension error: ${e.error}`, true);
+      break;
+    case "extension_ui_request":
+      handleUiRequest(e);
+      break;
+  }
+}
+
+function handleUiRequest(r) {
+  const reply = (fields) => command({ type: "extension_ui_response", id: r.id, ...fields }).catch(() => {});
+  switch (r.method) {
+    case "notify":
+      systemLine(r.message, r.notifyType === "error");
+      break;
+    case "confirm":
+      reply({ confirmed: window.confirm([r.title, r.message].filter(Boolean).join("\n\n")) });
+      break;
+    case "select": {
+      const list = r.options.map((o, n) => `${n + 1}. ${o}`).join("\n");
+      const answer = window.prompt(`${r.title}\n\n${list}\n\nType a number:`);
+      const choice = r.options[Number(answer) - 1];
+      reply(choice === undefined ? { cancelled: true } : { value: choice });
+      break;
+    }
+    case "input":
+    case "editor": {
+      const value = window.prompt(r.title, r.prefill || r.placeholder || "");
+      reply(value === null ? { cancelled: true } : { value });
+      break;
+    }
+    case "set_editor_text":
+      input.value = r.text || "";
+      autosize();
+      break;
+  }
+}
+
