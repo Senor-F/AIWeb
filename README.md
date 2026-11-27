@@ -61,6 +61,7 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 - Attach opens the phone's file picker; **Download** in the viewer saves to Downloads with a notification. Back closes the open panel, otherwise sends the app to the background.
 - Server unreachable: a screen with **Retry** and **Change address**.
 - Build: `android/build.sh` (JDK 17+, Android SDK platform 34 and build-tools 34 in `ANDROID_HOME` or `~/Android/sdk`; no Gradle). Output `android/build/AIWeb.apk`, signed with `~/.config/aiweb/android.keystore`, made on first build. Keep that key: updates install only over an app signed with it.
+- Ready-made: `android/AIWeb.apk` (no default address; you type it on first start).
 - Plain `http` is allowed because the address is the user's choice; use it only inside a private network.
 
 ## Run at boot

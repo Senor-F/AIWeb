@@ -56,4 +56,5 @@
 - `android/src/io/github/aiweb/android/Address.java` | saved server address and the address dialog | android, address, url, settings
 - `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Change address), file picker | android, offline, error, file chooser, attach
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
+- `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release
 - `android/build/` | build output; generated, run android/build.sh instead | android, apk, build
