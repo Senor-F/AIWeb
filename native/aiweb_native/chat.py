@@ -96,9 +96,9 @@ class ChatView(Gtk.ScrolledWindow):
         for c in message.get("content") or []:
             kind = c.get("type")
             if kind == "text" and c.get("text", "").strip():
-                node.append(MarkdownBox(c["text"]))
+                node.append(self._reply(MarkdownBox(c["text"])))
             elif kind == "thinking" and (c.get("thinking") or "").strip():
-                node.append(self._thinking(c["thinking"], "Thinking"))
+                node.append(self._thinking(c["thinking"], "💭 Thinking"))
             elif kind == "toolCall":
                 row = self.tools.get(c.get("id"))
                 if row:
@@ -130,6 +130,13 @@ class ChatView(Gtk.ScrolledWindow):
         body = label(text, ["thinking"])
         return Gtk.Expander(label=title, child=body, css_classes=["thinking-box"])
 
+    def _reply(self, md):
+        """The agent's actual message: headed and edged so it never looks like thinking."""
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=["reply"])
+        box.append(label("💬 Reply", ["reply-head"], selectable=False, wrap=False))
+        box.append(md)
+        return box
+
     def _tool(self, tool_id, name, args):
         row = ToolRow(name or "tool", args, self)
         if tool_id:
@@ -155,9 +162,9 @@ class ChatView(Gtk.ScrolledWindow):
         i, kind, blocks = ev.get("contentIndex"), ev.get("type"), self.stream["blocks"]
         if kind == "text_start":
             blocks[i] = ["text", MarkdownBox(), ""]
-            self.stream["node"].append(blocks[i][1])
+            self.stream["node"].append(self._reply(blocks[i][1]))
         elif kind == "thinking_start":
-            blocks[i] = ["thinking", self._thinking("", "Thinking…"), ""]
+            blocks[i] = ["thinking", self._thinking("", "💭 Thinking…"), ""]
             self.stream["node"].append(blocks[i][1])
         elif kind in ("text_delta", "thinking_delta") and i in blocks:
             blocks[i][2] += ev.get("delta", "")

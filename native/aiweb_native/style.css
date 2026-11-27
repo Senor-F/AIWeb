@@ -16,6 +16,10 @@
 .tool-body { padding: 6px 0 4px 18px; }
 .section { font-weight: bold; font-size: 0.85em; color: alpha(currentColor, 0.6); }
 .thinking { color: alpha(currentColor, 0.65); font-style: italic; }
+/* Thinking is dim and indented; the actual reply is headed and edged in the accent colour. */
+.thinking-box { color: alpha(currentColor, 0.6); font-size: 0.9em; border-left: 3px solid alpha(currentColor, 0.2); padding: 2px 0 2px 8px; }
+.reply { border-left: 3px solid @accent_color; padding: 4px 0 4px 10px; margin-top: 4px; }
+.reply-head { color: @accent_color; font-weight: bold; font-size: 0.8em; }
 .composer { padding: 8px 12px 6px; border-top: 1px solid alpha(currentColor, 0.12); }
 .input { padding: 8px; font-size: 1.05em; }
 .thumb { border-radius: 6px; }
