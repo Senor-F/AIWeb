@@ -54,7 +54,7 @@ function parseArgs(argv) {
     pi: "pi",
     piArgs: [],
     max: 10,
-    auth: "api",
+    auth: "subscription",
     engine: "pi",
     claude: "claude",
     claudePermissionMode: "auto",

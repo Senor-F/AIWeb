@@ -21,7 +21,7 @@ Options:
 | `--host ADDR` | `127.0.0.1` | Address to listen on. Leave it on this machine unless you know who can reach the network |
 | `--pi PATH` | `pi` | pi executable |
 | `--engine pi\|claude` | `pi` | Agent of the first session |
-| `--auth api\|subscription` | `api` | Billing of pi sessions started without a choice |
+| `--auth api\|subscription` | `subscription` | Billing of pi sessions started without a choice |
 | `--subscription-dir DIR` | `~/.pi/agent-subscription` | pi config folder holding the Claude-plan login |
 | `--claude PATH` | `claude` | Claude Code executable |
 | `--claude-permission-mode MODE` | `auto` | Claude Code permission mode; anything that would need approval is denied |
