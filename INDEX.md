@@ -19,6 +19,21 @@
 - `app/install-windows.ps1` | Start menu / desktop shortcut (-Desktop, -Remove) | install, shortcut, windows, start menu
 - `app/make-icon.sh` | builds app/icon.ico from public/icon.svg | icon, ico, rsvg
 - `app/icon.ico` | Windows shortcut icon; generated, edit app/make-icon.sh or public/icon.svg instead | icon, ico
+- `native/aiweb-native` | native GTK 4 app launcher (no browser); `--cwd DIR` | native, gtk, desktop, launcher
+- `native/install-linux.sh` | app menu entry and icon for the native app (--remove) | install, desktop entry, menu, native
+- `native/aiweb_native/app.py` | Gtk.Application: settings, reuse or start the server, stop it on quit | app, start, shutdown, server
+- `native/aiweb_native/settings.py` | env file (token, host, port), server probe, private server start | settings, token, env, probe
+- `native/aiweb_native/client.py` | HTTP commands, uploads, event stream thread, main-loop callbacks | client, command, events, sse, upload
+- `native/aiweb_native/window.py` | main window: header, model/thinking menus, session loading | window, header, model, thinking, activate
+- `native/aiweb_native/actions.py` | send/steer/stop, new chat, past chats, sessions, billing, files | send, steer, stop, billing, upload, rename
+- `native/aiweb_native/events.py` | server events and agent UI requests | events, handleEvent, ui request, confirm
+- `native/aiweb_native/chat.py` | chat log: messages, streaming, tool lines, auto-scroll | chat, render, stream, scroll
+- `native/aiweb_native/widgets.py` | Markdown box, tool row, images, open file, helpers | markdown, tool, image, open
+- `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code
+- `native/aiweb_native/composer.py` | message box, attachments, paste, drop, Send/Steer/Stop buttons | composer, input, paste, drop, attach
+- `native/aiweb_native/sidebar.py` | sessions list with rename/close | sidebar, sessions, list
+- `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, past chats dialogs | dialog, confirm, prompt, picker, history
+- `native/aiweb_native/style.css` | native app styles | css, style, theme
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
 - `public/index.html` | page markup, composer, script order | html, layout, attach button
 - `public/util.js` | shared helpers, safe markdown, tappable file paths | helpers, markdown, copy, escape, path link

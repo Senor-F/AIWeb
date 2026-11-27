@@ -41,6 +41,17 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 - Windows Start menu entry: `powershell -ExecutionPolicy Bypass -File app\install-windows.ps1` (`-Desktop` adds a desktop shortcut, `-Remove` takes them out). Needs Node.js 20 or newer, and pi and/or Claude Code on `PATH`. The console window starts minimized and holds the server log.
 - `app/icon.ico` is built from `public/icon.svg` by `app/make-icon.sh`.
 
+## Native app (Linux, no browser)
+
+`native/aiweb-native` is a GTK 4 desktop client (Python + PyGObject, which SteamOS, KDE and GNOME ship; nothing to install). It talks to the same server API, with the same env file and the same reuse-or-start-a-server rule as the desktop app above (`--cwd DIR` for a started server's first session).
+
+- Sessions sidebar (F9) with state, rename and close; new session (Ctrl+Shift+N) with folder, agent and billing; folder bar moves a session.
+- Streaming replies with Markdown, thinking, expandable tool lines (with **open** for files, in the desktop's default app), tool images (click for full size), time, cost and copy.
+- Enter sends, Shift+Enter new line; Steer, Send now and Stop while busy; new chat (Ctrl+N), past chats, model, thinking and billing.
+- Images attach to the message; other files upload to the session folder and their path is added. Attach button, drag and drop, or Ctrl+V.
+- Agent questions (confirm, choice, text) open as dialogs.
+- Menu entry: `native/install-linux.sh` (remove with `--remove`).
+
 ## Run at boot
 
 A user service keeps it running (see `systemctl --user cat aiweb`): settings and the token live in `~/.config/aiweb/env` (`AIWEB_TOKEN`, `AIWEB_HOST`, `AIWEB_PORT`, private to the user). With lingering enabled (`loginctl enable-linger <user>`), it starts at boot without a login. Restart with `systemctl --user restart aiweb`; logs with `journalctl --user -u aiweb`.
