@@ -14,6 +14,7 @@ class ChatView(Gtk.ScrolledWindow):
         self.tools = {}  # toolCallId -> ToolRow
         self.stream = None  # {"node": Box, "blocks": {index: (kind, widget, text)}}
         self._stick = True
+        self._follow_queued = False
         self._render_queued = False
         adj = self.get_vadjustment()
         adj.connect("value-changed", self._on_scroll)
@@ -24,13 +25,23 @@ class ChatView(Gtk.ScrolledWindow):
     def _on_scroll(self, adj):
         self._stick = adj.get_upper() - adj.get_value() - adj.get_page_size() < 120
 
-    def _follow(self, adj):
+    def _follow(self, _adj=None):
+        # "changed" fires inside the viewport's layout pass, where a new scroll value would not
+        # move the content (the re-layout request is lost). Scroll on the next frame instead.
+        if self._stick and not self._follow_queued:
+            self._follow_queued = True
+            self.add_tick_callback(self._follow_tick)
+
+    def _follow_tick(self, *_):
+        self._follow_queued = False
         if self._stick:
+            adj = self.get_vadjustment()
             adj.set_value(adj.get_upper() - adj.get_page_size())
+        return GLib.SOURCE_REMOVE
 
     def to_end(self):
         self._stick = True
-        GLib.idle_add(lambda: self._follow(self.get_vadjustment()))
+        self._follow()
 
     # ---------- basic lines ----------
 
