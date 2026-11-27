@@ -65,7 +65,8 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 
 ## Files
 
-- `server.mjs`: HTTP server, pi sessions, billing and chat history.
+- `server.mjs`: HTTP server and routes; start-up and shutdown.
+- `config.mjs`, `http-util.mjs`, `files.mjs`, `sessions.mjs`, `pi-session.mjs`, `history.mjs`: options, HTTP helpers, files and downloads, the session list, pi sessions, chat history.
 - `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
 - `uploads.mjs`: saves uploaded files in a session's `.aiweb-uploads/` folder.

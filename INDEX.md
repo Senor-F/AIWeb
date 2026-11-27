@@ -3,7 +3,13 @@
 `path | what it does | search words`
 
 - `README.md` | usage, options, features, safety | docs, start, service, token
-- `server.mjs` | HTTP server, pi sessions, routes (/command /events /files /download /upload /folders /agent), static files | server, session, route, billing, history, STATIC
+- `server.mjs` | HTTP routes (/command /events /files /download /upload /folders /agent), page files, start-up and shutdown | server, route, STATIC, command, shutdown, listen
+- `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
+- `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
+- `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
+- `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, agent, create, close
+- `pi-session.mjs` | one `pi --mode rpc` process: start/restart, commands, history, billing switch | pi, rpc, Session, restart, checkAuth
+- `history.mjs` | past pi chats in the session folder | history, past chats, jsonl
 - `claude-session.mjs` | Claude Code session: stream-json to pi-style events, transcript reading | claude, transcript, resume, timestamp
 - `uploads.mjs` | saves uploaded non-image files to `<session>/.aiweb-uploads/` | upload, drop, file name
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
