@@ -1,11 +1,11 @@
 // A AIWeb session backed by Claude Code (`claude -p` with stream-json in and out).
 // It translates Claude Code's stream into the pi-style events and commands the page already uses.
 
-import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { spawnTool } from "./spawn-util.mjs";
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
 const ok = (data) => ({ type: "response", success: true, data });
@@ -137,7 +137,7 @@ export class ClaudeSession {
     args.push("--permission-mode", this.settings.permissionMode, "--permission-prompts", "none");
     if (this.settings.model) args.push("--model", this.settings.model);
     if (this.resumeId) args.push("--resume", this.resumeId);
-    const child = spawn(this.settings.claude, args, { cwd: this.cwd, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawnTool(this.settings.claude, args, { cwd: this.cwd, stdio: ["pipe", "pipe", "pipe"] });
     this.child = child;
     this.buffer = Buffer.alloc(0);
     this.current = null;
@@ -431,7 +431,7 @@ export class ClaudeSession {
         const t = readTranscript(f.path);
         const count = t.messages.filter((m) => m.role === "user" || m.role === "assistant").length;
         if (!count) continue;
-        chats.push({ file: f.path.split("/").pop(), modified: f.modified, title: t.title, messages: count, current: f.path === current, openElsewhere: openFiles.has(f.path) });
+        chats.push({ file: basename(f.path), modified: f.modified, title: t.title, messages: count, current: f.path === current, openElsewhere: openFiles.has(f.path) });
       } catch {
         // unreadable: skip
       }

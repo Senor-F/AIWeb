@@ -30,6 +30,17 @@ Options:
 
 Set `AIWEB_TOKEN` to keep the same token across restarts.
 
+## Desktop app (Linux and Windows)
+
+`app/aiweb-app.mjs` opens AIWeb in its own window (no tabs or address bar, own taskbar entry) through a Chromium-family browser with a separate profile: Chromium, Chrome, Brave, Edge or Vivaldi, also as a Flatpak on Linux; Edge ships with Windows. Without one it opens the default browser.
+
+- It reads `AIWEB_TOKEN`, `AIWEB_HOST` and `AIWEB_PORT` from the service's env file (`~/.config/aiweb/env`; on Windows `%APPDATA%\aiweb\env`) or the environment. With no token it creates one there, readable only by you.
+- If AIWeb already runs there (the user service), the window uses it. Otherwise the app starts a server (first session in your home folder, or `--cwd DIR`) and stops it when the window closes.
+- `--print` shows the server state and the browser command (token hidden) without opening anything; `--browser PATH` (or `AIWEB_BROWSER`) picks the browser.
+- Linux menu entry: `app/install-linux.sh` (remove with `--remove`).
+- Windows Start menu entry: `powershell -ExecutionPolicy Bypass -File app\install-windows.ps1` (`-Desktop` adds a desktop shortcut, `-Remove` takes them out). Needs Node.js 20 or newer, and pi and/or Claude Code on `PATH`. The console window starts minimized and holds the server log.
+- `app/icon.ico` is built from `public/icon.svg` by `app/make-icon.sh`.
+
 ## Run at boot
 
 A user service keeps it running (see `systemctl --user cat aiweb`): settings and the token live in `~/.config/aiweb/env` (`AIWEB_TOKEN`, `AIWEB_HOST`, `AIWEB_PORT`, private to the user). With lingering enabled (`loginctl enable-linger <user>`), it starts at boot without a login. Restart with `systemctl --user restart aiweb`; logs with `journalctl --user -u aiweb`.
@@ -69,6 +80,8 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - `config.mjs`, `http-util.mjs`, `files.mjs`, `sessions.mjs`, `pi-session.mjs`, `history.mjs`: options, HTTP helpers, files and downloads, the session list, pi sessions, chat history.
 - `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
+- `spawn-util.mjs`: starts pi and Claude Code alike on Linux and Windows (npm's `.cmd` shims).
+- `app/`: the desktop app launcher, browser finder, menu installers and icon.
 - `uploads.mjs`: saves uploaded files in a session's `.aiweb-uploads/` folder.
 - `public/`: the page (`index.html`, `util.js`, `connection.js`, `render.js`, `sessions.js`, `viewer.js`, `app.js`, `timestamps.js`, `drop.js`, `style.css`, `icon.svg`).
 

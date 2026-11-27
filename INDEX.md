@@ -12,6 +12,13 @@
 - `history.mjs` | past pi chats in the session folder | history, past chats, jsonl
 - `claude-session.mjs` | Claude Code session: stream-json to pi-style events, transcript reading | claude, transcript, resume, timestamp
 - `uploads.mjs` | saves uploaded non-image files to `<session>/.aiweb-uploads/` | upload, drop, file name
+- `spawn-util.mjs` | starts pi/claude on Linux and Windows (.cmd shims via quoted cmd.exe line) | spawn, windows, cmd, shim, quote
+- `app/aiweb-app.mjs` | desktop app: reuse or start the server, open the app window, stop own server on close | app, desktop, native, window, launcher, env file, token
+- `app/browsers.mjs` | finds Chromium/Chrome/Edge/Brave (PATH, Flatpak, Windows paths), --app flags, profile lock | browser, flatpak, edge, chrome, app window
+- `app/install-linux.sh` | user desktop entry for the app menu (--remove) | install, desktop entry, menu, linux
+- `app/install-windows.ps1` | Start menu / desktop shortcut (-Desktop, -Remove) | install, shortcut, windows, start menu
+- `app/make-icon.sh` | builds app/icon.ico from public/icon.svg | icon, ico, rsvg
+- `app/icon.ico` | Windows shortcut icon; generated, edit app/make-icon.sh or public/icon.svg instead | icon, ico
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
 - `public/index.html` | page markup, composer, script order | html, layout, attach button
 - `public/util.js` | shared helpers, safe markdown, tappable file paths | helpers, markdown, copy, escape, path link

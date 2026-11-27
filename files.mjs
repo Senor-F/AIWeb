@@ -4,9 +4,12 @@
 import { randomBytes } from "node:crypto";
 import { createReadStream, readdirSync, realpathSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, extname, join, relative, resolve, sep } from "node:path";
+import { dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { FILE_TYPES, MAX_FILE_BYTES, opts } from "./config.mjs";
 import { send } from "./http-util.mjs";
+
+// A path relative to --root stays inside it. On Windows another drive gives an absolute path.
+const inside = (rel) => rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
 
 // Resolve a requested folder (following links) and refuse anything outside --root.
 export function folderInRoot(path) {
@@ -18,7 +21,7 @@ export function folderInRoot(path) {
     return null;
   }
   const rel = relative(opts.root, real);
-  return rel === "" || (!rel.startsWith("..") && !rel.startsWith(sep)) ? real : null;
+  return rel === "" || inside(rel) ? real : null;
 }
 
 // Like folderInRoot, for a file. Relative paths resolve against `base` (the session folder).
@@ -33,7 +36,7 @@ export function fileInRoot(path, base) {
     return null;
   }
   const rel = relative(opts.root, real);
-  return !rel.startsWith("..") && !rel.startsWith(sep) ? real : null;
+  return inside(rel) ? real : null;
 }
 
 // Folder contents for the Files panel: folders first, then files newest first.

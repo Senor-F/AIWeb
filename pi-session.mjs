@@ -1,11 +1,11 @@
 // AIWeb pi session: one `pi --mode rpc` child process, relayed as events through hooks.
 
-import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { COMMAND_TIMEOUT_MS, PI_BRIDGE, fail, ok, opts } from "./config.mjs";
 import { listPiHistory } from "./history.mjs";
+import { execTool, spawnTool } from "./spawn-util.mjs";
 
 // ---------- billing: which pi config folder (and so which login) a session uses ----------
 
@@ -25,7 +25,7 @@ function agentUrl() {
 export function checkAuth(auth) {
   if (auth === "subscription" && !existsSync(opts.subscriptionDir)) return Promise.resolve(false);
   return new Promise((done) => {
-    execFile(opts.pi, ["auth", "check", "--provider", "anthropic"], { env: piEnv(auth), timeout: 30_000 }, (err, stdout) =>
+    execTool(opts.pi, ["auth", "check", "--provider", "anthropic"], { env: piEnv(auth), timeout: 30_000 }, (err, stdout) =>
       done(!err && stdout.trim() === "ready"),
     );
   });
@@ -58,7 +58,7 @@ export class Session {
   start() {
     this.restartTimer = null;
     const env = { ...piEnv(this.auth), AIWEB_AGENT_URL: agentUrl(), AIWEB_AGENT_KEY: this.agentKey };
-    const child = spawn(opts.pi, ["--mode", "rpc", "-e", PI_BRIDGE, ...opts.piArgs], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    const child = spawnTool(opts.pi, ["--mode", "rpc", "-e", PI_BRIDGE, ...opts.piArgs], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     this.child = child;
     this.buffer = Buffer.alloc(0);
     console.log(`[${this.id}] pi started (pid ${child.pid}, ${this.auth}) in ${this.cwd}`);
