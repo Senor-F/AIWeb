@@ -1,5 +1,7 @@
 """The chat log: messages, streaming replies and tool lines for one session at a time."""
 
+import time
+
 from gi.repository import GLib, Gtk
 
 from .widgets import MarkdownBox, ToolRow, clock, copy_button, label, picture, text_of, texture_from_base64
@@ -90,15 +92,17 @@ class ChatView(Gtk.ScrolledWindow):
         elif role == "toolResult":
             self.tool_result(message.get("toolCallId"), message.get("content"), message.get("isError"))
 
-    def fill_assistant(self, node, message):
+    def fill_assistant(self, node, message, times=None):
+        """times: {content index: [start ms, end ms]} measured live; saved chats only have the message's start."""
         while (child := node.get_first_child()) is not None:
             node.remove(child)
-        for c in message.get("content") or []:
+        for i, c in enumerate(message.get("content") or []):
             kind = c.get("type")
             if kind == "text" and c.get("text", "").strip():
                 node.append(self._reply(MarkdownBox(c["text"])))
             elif kind == "thinking" and (c.get("thinking") or "").strip():
-                node.append(self._thinking(c["thinking"], "💭 Thinking"))
+                start, end = (times or {}).get(i) or [message.get("timestamp"), None]
+                node.append(self._thinking(c["thinking"], thinking_title(start, end)))
             elif kind == "toolCall":
                 row = self.tools.get(c.get("id"))
                 if row:
@@ -154,7 +158,7 @@ class ChatView(Gtk.ScrolledWindow):
     # ---------- streaming ----------
 
     def stream_start(self, message):
-        self.stream = {"node": self._bubble("assistant", message.get("timestamp")), "blocks": {}}
+        self.stream = {"node": self._bubble("assistant", message.get("timestamp")), "blocks": {}, "times": {}}
 
     def stream_update(self, ev):
         if not self.stream:
@@ -164,8 +168,14 @@ class ChatView(Gtk.ScrolledWindow):
             blocks[i] = ["text", MarkdownBox(), ""]
             self.stream["node"].append(self._reply(blocks[i][1]))
         elif kind == "thinking_start":
-            blocks[i] = ["thinking", self._thinking("", "💭 Thinking…"), ""]
+            now = time.time() * 1000
+            self.stream["times"][i] = [now, None]
+            blocks[i] = ["thinking", self._thinking("", thinking_title(now, None, live=True)), ""]
             self.stream["node"].append(blocks[i][1])
+        elif kind == "thinking_end" and i in self.stream["times"]:
+            self.stream["times"][i][1] = time.time() * 1000
+            if i in blocks:
+                blocks[i][1].set_label(thinking_title(*self.stream["times"][i]))
         elif kind in ("text_delta", "thinking_delta") and i in blocks:
             blocks[i][2] += ev.get("delta", "")
             self._queue_render()
@@ -195,5 +205,16 @@ class ChatView(Gtk.ScrolledWindow):
     def stream_end(self, message):
         if not self.stream:
             self.stream_start(message)
-        self.fill_assistant(self.stream["node"], message)
+        self.fill_assistant(self.stream["node"], message, self.stream["times"])
         self.stream = None
+
+
+def thinking_title(start_ms, end_ms, live=False):
+    """💭 Thinking · 21:36 · 12 s (duration only when both ends were seen live)."""
+    parts = ["💭 Thinking…" if live else "💭 Thinking"]
+    if start_ms:
+        parts.append(clock(start_ms, seconds=True))
+    if start_ms and end_ms:
+        secs = round((end_ms - start_ms) / 1000)
+        parts.append(f"{secs // 60} min {secs % 60} s" if secs >= 60 else f"{secs} s" if secs else "<1 s")
+    return " · ".join(parts)

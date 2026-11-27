@@ -46,7 +46,7 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 `native/aiweb-native` is a GTK 4 desktop client (Python + PyGObject, which SteamOS, KDE and GNOME ship; nothing to install). It talks to the same server API, with the same env file and the same reuse-or-start-a-server rule as the desktop app above (`--cwd DIR` for a started server's first session).
 
 - Sessions sidebar (F9) with state, rename and close; new session (Ctrl+Shift+N) with folder, agent and billing; folder bar moves a session.
-- Streaming replies with Markdown, thinking, expandable tool lines (with **open** for files, in the desktop's default app), tool images (click for full size), time, cost and copy.
+- Streaming replies with Markdown, thinking (start time, and how long it took when seen live), expandable tool lines (with **open** for files, in the desktop's default app), tool images (click for full size), time, cost and copy.
 - Enter sends, Shift+Enter new line; Steer, Send now and Stop while busy; new chat (Ctrl+N), past chats, model, thinking and billing.
 - Images attach to the message; other files upload to the session folder and their path is added. Attach button, drag and drop, or Ctrl+V.
 - Agent questions (confirm, choice, text) open as dialogs.

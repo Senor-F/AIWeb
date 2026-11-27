@@ -32,11 +32,12 @@ def text_of(content):
     return "\n".join(c.get("text", "") for c in content or [] if c.get("type") == "text")
 
 
-def clock(ms):
+def clock(ms, seconds=False):
     if not ms:
         return ""
     t = datetime.fromtimestamp(ms / 1000)
-    return t.strftime("%H:%M" if t.date() == datetime.now().date() else "%d %b %H:%M")
+    time_part = "%H:%M:%S" if seconds else "%H:%M"
+    return t.strftime(time_part if t.date() == datetime.now().date() else f"%d %b {time_part}")
 
 
 def copy_button(get_text):
