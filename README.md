@@ -53,6 +53,16 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 - Agent questions (confirm, choice, text) open as dialogs.
 - Menu entry: `native/install-linux.sh` (remove with `--remove`).
 
+## Android app
+
+`android/` is a small Android app (Android 8 or newer): the AIWeb page in a full-screen WebView. The agents still run on the server; the phone reaches it over the network, e.g. ZeroTier or the LAN.
+
+- First start asks for the server address (pre-filled at build time from `AIWEB_HOST`/`AIWEB_PORT`); the page then asks for the token once and remembers it. Pasting the full `#t=` link does both.
+- Attach opens the phone's file picker; **Download** in the viewer saves to Downloads with a notification. Back closes the open panel, otherwise sends the app to the background.
+- Server unreachable: a screen with **Retry** and **Change address**.
+- Build: `android/build.sh` (JDK 17+, Android SDK platform 34 and build-tools 34 in `ANDROID_HOME` or `~/Android/sdk`; no Gradle). Output `android/build/AIWeb.apk`, signed with `~/.config/aiweb/android.keystore`, made on first build. Keep that key: updates install only over an app signed with it.
+- Plain `http` is allowed because the address is the user's choice; use it only inside a private network.
+
 ## Run at boot
 
 A user service keeps it running (see `systemctl --user cat aiweb`): settings and the token live in `~/.config/aiweb/env` (`AIWEB_TOKEN`, `AIWEB_HOST`, `AIWEB_PORT`, private to the user). With lingering enabled (`loginctl enable-linger <user>`), it starts at boot without a login. Restart with `systemctl --user restart aiweb`; logs with `journalctl --user -u aiweb`.
@@ -94,6 +104,7 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
 - `spawn-util.mjs`: starts pi and Claude Code alike on Linux and Windows (npm's `.cmd` shims).
 - `app/`: the desktop app launcher, browser finder, menu installers and icon.
+- `android/`: the Android app (WebView wrapper) and its build script.
 - `uploads.mjs`: saves uploaded files in a session's `.aiweb-uploads/` folder.
 - `public/`: the page (`index.html`, `util.js`, `connection.js`, `render.js`, `sessions.js`, `viewer.js`, `app.js`, `timestamps.js`, `drop.js`, `style.css`, `icon.svg`).
 

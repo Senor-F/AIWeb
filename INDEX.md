@@ -47,3 +47,13 @@
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
 - `public/style.css` | styles, light/dark | css, theme, overlay
 - `public/icon.svg` | page icon | icon
+- `.gitignore` | keeps build output out of git | ignore, build
+- `android/build.sh` | builds android/build/AIWeb.apk without Gradle (aapt2, javac, d8, apksigner); default address from env file; makes the signing key | android, apk, build, sign, keystore
+- `android/AndroidManifest.xml` | Android package, permissions, activity | android, manifest, permission
+- `android/res/values/strings.xml` | Android app texts | android, strings, text
+- `android/res/xml/network_security.xml` | allows plain http (private network) | android, cleartext, http
+- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels | android, webview, back, activity
+- `android/src/io/github/aiweb/android/Address.java` | saved server address and the address dialog | android, address, url, settings
+- `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Change address), file picker | android, offline, error, file chooser, attach
+- `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
+- `android/build/` | build output; generated, run android/build.sh instead | android, apk, build
