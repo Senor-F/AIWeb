@@ -584,7 +584,7 @@ function listPiHistory(current, openFiles) {
 // ---------- HTTP ----------
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
-const STATIC = new Map(["/index.html", "/app.js", "/timestamps.js", "/drop.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
+const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/app.js", "/timestamps.js", "/drop.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
 
 function tokenOk(given) {
   if (typeof given !== "string") return false;

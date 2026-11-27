@@ -69,6 +69,6 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
 - `uploads.mjs`: saves uploaded files in a session's `.aiweb-uploads/` folder.
-- `public/`: the page (`index.html`, `app.js`, `timestamps.js`, `drop.js`, `style.css`, `icon.svg`).
+- `public/`: the page (`index.html`, `util.js`, `connection.js`, `render.js`, `sessions.js`, `viewer.js`, `app.js`, `timestamps.js`, `drop.js`, `style.css`, `icon.svg`).
 
 The server reads the page files at start: restart the service after changing them.
