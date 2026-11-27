@@ -4,6 +4,7 @@ import time
 
 from gi.repository import GLib, Gtk
 
+from .readable import Clamp
 from .widgets import MarkdownBox, ToolRow, clock, copy_button, label, picture, text_of, texture_from_base64
 
 
@@ -11,7 +12,7 @@ class ChatView(Gtk.ScrolledWindow):
     def __init__(self):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["chat"])
-        self.set_child(Gtk.Viewport(child=self.box, scroll_to_focus=False))
+        self.set_child(Gtk.Viewport(child=Clamp(self.box), scroll_to_focus=False))
         self.cwd = ""
         self.tools = {}  # toolCallId -> ToolRow
         self.stream = None  # {"node": Box, "blocks": {index: (kind, widget, text)}}

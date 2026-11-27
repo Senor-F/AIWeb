@@ -7,6 +7,7 @@ from gi.repository import Gio, GLib, Gtk
 from . import dialogs
 from .actions import Actions
 from .chat import ChatView
+from .readable import Clamp, TextSize
 from .composer import Composer
 from .events import Events
 from .sidebar import Sidebar, session_label, short_path
@@ -24,6 +25,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
         self.busy, self.chat_empty, self.model = False, False, None
         self.model_keys, self.syncing = [], False
         self.last_auth = "api"
+        self.text_size = TextSize()
         self._build_header()
         self.chat = ChatView()
         self.composer = Composer(self.send_message, self.stop, self.add_files)
@@ -32,10 +34,11 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
         self.folder_btn.connect("clicked", lambda *_: self.move_folder())
         main.append(self.folder_btn)
         main.append(self.chat)
-        main.append(self.composer)
+        main.append(Clamp(self.composer))
         self.sidebar = Sidebar(self.activate, self.rename, self.close_session, self.new_session)
         self.split = Gtk.Paned(start_child=self.sidebar, end_child=main, position=260, shrink_start_child=False, resize_start_child=False)
         self.set_child(self.split)
+        self.set_focus(self.composer.view)  # start typing at once; no message gets selected
         self.install_actions()
         self.set_status("down", "Connecting…")
 
@@ -72,6 +75,11 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
         for auth, text in AUTH_LABEL.items():
             billing.append(f"Billing: {text}", f"win.billing::{auth}")
         menu.append_section(None, billing)
+        view = Gio.Menu()
+        view.append("Larger text (Ctrl +)", "win.text-bigger")
+        view.append("Smaller text (Ctrl −)", "win.text-smaller")
+        view.append("Normal text size (Ctrl 0)", "win.text-reset")
+        menu.append_section(None, view)
         bar.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         self.thinking = Gtk.DropDown.new_from_strings([])
         self.thinking.set_tooltip_text("Thinking level")

@@ -47,6 +47,7 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 
 - Sessions sidebar (F9) with state, rename and close; new session (Ctrl+Shift+N) with folder, agent and billing; folder bar moves a session.
 - Streaming replies with Markdown, thinking (start time, and how long it took when seen live), expandable tool lines (with **open** for files, in the desktop's default app), tool images (click for full size), time, cost and copy.
+- Reading column capped near 80-90 characters and centred; text size Ctrl+plus / Ctrl+minus / Ctrl+0 (also in the menu), remembered in `~/.config/aiweb/native.ini`.
 - Enter sends, Shift+Enter new line; Steer, Send now and Stop while busy; new chat (Ctrl+N), past chats, model, thinking and billing.
 - Images attach to the message; other files upload to the session folder and their path is added. Attach button, drag and drop, or Ctrl+V.
 - Agent questions (confirm, choice, text) open as dialogs.

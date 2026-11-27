@@ -33,6 +33,7 @@
 - `native/aiweb_native/composer.py` | message box, attachments, paste, drop, Send/Steer/Stop buttons | composer, input, paste, drop, attach
 - `native/aiweb_native/sidebar.py` | sessions list with rename/close | sidebar, sessions, list
 - `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, past chats dialogs | dialog, confirm, prompt, picker, history
+- `native/aiweb_native/readable.py` | centred reading column (Clamp), text size zoom saved in native.ini | readable, clamp, column, width, zoom, text size, font
 - `native/aiweb_native/style.css` | native app styles | css, style, theme
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
 - `public/index.html` | page markup, composer, script order | html, layout, attach button
