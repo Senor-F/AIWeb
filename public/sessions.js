@@ -139,6 +139,15 @@ $("sessionsBtn").addEventListener("click", openDrawer);
 $("drawerClose").addEventListener("click", closeDrawer);
 scrim.addEventListener("click", closeDrawer);
 
+// Android app only: its notification settings (window.AIWebApp comes from the app's WebView).
+if (window.AIWebApp) {
+  $("appSettings").hidden = false;
+  $("appSettings").addEventListener("click", () => {
+    closeDrawer();
+    window.AIWebApp.openSettings();
+  });
+}
+
 const folderName = (path) => path.split("/").pop() || path;
 const sessionLabel = (s) => s.name || folderName(s.cwd);
 

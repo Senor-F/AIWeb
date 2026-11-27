@@ -10,4 +10,24 @@
     <string name="downloading">Downloading %1$s</string>
     <string name="download_failed">Download failed: %1$s</string>
     <string name="no_app">No app can open this.</string>
+    <string name="notify_title">Notifications</string>
+    <string name="notify_master">Notify me while AIWeb is in the background</string>
+    <string name="notify_replies">A session finished its reply</string>
+    <string name="notify_messages">A session got a message from another session</string>
+    <string name="notify_questions">A session asks a question</string>
+    <string name="notify_help">AIWeb keeps a small \"Watching\" notification while this is on, so Android lets it stay connected. If notifications stop after a while, allow AIWeb to run without battery limits in the phone\'s settings.</string>
+    <string name="channel_watch">Watching sessions</string>
+    <string name="channel_alerts">Replies and messages</string>
+    <string name="watch_title">Watching AIWeb sessions</string>
+    <string name="watch_stop">Stop</string>
+    <string name="watch_connecting">Connecting…</string>
+    <string name="watch_connected">Connected to %1$s</string>
+    <string name="watch_reconnecting">Connection lost; reconnecting…</string>
+    <string name="watch_offline">Can\'t reach the server; retrying…</string>
+    <string name="watch_bad_token">Token not accepted; open AIWeb once to refresh it</string>
+    <string name="alert_reply">%1$s replied</string>
+    <string name="alert_done">Finished.</string>
+    <string name="alert_message">%1$s: message from %2$s</string>
+    <string name="alert_other_session">another session</string>
+    <string name="alert_question">%1$s is asking</string>
 </resources>

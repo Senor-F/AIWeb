@@ -1,15 +1,20 @@
 // AIWeb Android app: the AIWeb chat page in a full-screen WebView, plus what a WebView lacks on its own
-// (server address, file picker, downloads, offline screen, back button).
+// (server address, file picker, downloads, offline screen, back button, notifications in the background).
 package io.github.aiweb.android;
 
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.webkit.CookieManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
+    static final String EXTRA_SESSION = "session";
     // Closes the topmost open panel of the page (viewer, files, folder picker, sessions drawer); true if one was open.
     private static final String CLOSE_PANEL_JS =
         "(function(){var ids=['viewerClose','filesClose','pickerClose'];"
@@ -35,6 +40,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(pages.client());
         web.setWebChromeClient(pages.chrome());
         web.setDownloadListener(new Downloads(this));
+        web.addJavascriptInterface(new Bridge(this), "AIWebApp");
         setContentView(web);
         if (state != null && web.restoreState(state) != null) return;
         String url = Address.get(this);
@@ -45,6 +51,57 @@ public class MainActivity extends Activity {
     void load(String url) {
         setContentView(web);
         web.loadUrl(url);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        Watcher.appVisible = true;
+        if (NotifySettings.enabled(this)) Watcher.start(this); // again, in case the system stopped it
+    }
+
+    @Override
+    protected void onPause() {
+        Watcher.appVisible = false;
+        if (NotifySettings.enabled(this)) refreshToken(null);
+        super.onPause();
+    }
+
+    // A tapped notification: switch the page to that session.
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        String sid = intent.getStringExtra(EXTRA_SESSION);
+        if (sid == null || web.getParent() == null) return;
+        String q = JSONObject.quote(sid);
+        web.evaluateJavascript("typeof activate==='function'&&activeId!==" + q
+            + "&&sessions.some(function(s){return s.id===" + q + "})&&activate(" + q + ")", null);
+    }
+
+    // Copies the page's token for the background watcher, then runs `then` (may be null).
+    void refreshToken(Runnable then) {
+        web.evaluateJavascript("localStorage.getItem('aiweb-token')", value -> {
+            try {
+                if (!"null".equals(value)) NotifySettings.saveToken(this, new JSONArray("[" + value + "]").getString(0));
+            } catch (JSONException ignored) {
+                // no page loaded: keep the saved token
+            }
+            if (then != null) then.run();
+        });
+    }
+
+    // What the page may call as window.AIWebApp (only AIWeb's own pages load in this WebView).
+    static final class Bridge {
+        private final MainActivity act;
+
+        Bridge(MainActivity act) {
+            this.act = act;
+        }
+
+        @JavascriptInterface
+        public void openSettings() {
+            act.runOnUiThread(() -> NotifySettings.show(act));
+        }
     }
 
     @Override

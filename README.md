@@ -60,6 +60,7 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 - First start asks for the server address (pre-filled at build time from `AIWEB_HOST`/`AIWEB_PORT`); the page then asks for the token once and remembers it. Pasting the full `#t=` link does both.
 - Attach opens the phone's file picker; **Download** in the viewer saves to Downloads with a notification. Back closes the open panel, otherwise sends the app to the background.
 - Server unreachable: a screen with **Retry** and **Change address**.
+- Notifications: Sessions drawer → **Notifications…**. While on, a background service keeps its own event stream (with a small "Watching" notification and a Stop button) and notifies when a session finishes a reply, gets a message from another session, or asks a question; each kind can be turned off. Silent while the app is on screen; tapping a notification opens that session. If they stop after a while, allow AIWeb to run without battery limits.
 - Build: `android/build.sh` (JDK 17+, Android SDK platform 34 and build-tools 34 in `ANDROID_HOME` or `~/Android/sdk`; no Gradle). Output `android/build/AIWeb.apk`, signed with `~/.config/aiweb/android.keystore`, made on first build. Keep that key: updates install only over an app signed with it.
 - Ready-made: `android/AIWeb.apk` (no default address; you type it on first start).
 - Plain `http` is allowed because the address is the user's choice; use it only inside a private network.

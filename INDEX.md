@@ -52,9 +52,12 @@
 - `android/AndroidManifest.xml` | Android package, permissions, activity | android, manifest, permission
 - `android/res/values/strings.xml` | Android app texts | android, strings, text
 - `android/res/xml/network_security.xml` | allows plain http (private network) | android, cleartext, http
-- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels | android, webview, back, activity
+- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels, window.AIWebApp bridge, notification tap | android, webview, back, activity, bridge
 - `android/src/io/github/aiweb/android/Address.java` | saved server address and the address dialog | android, address, url, settings
 - `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Change address), file picker | android, offline, error, file chooser, attach
+- `android/src/io/github/aiweb/android/NotifySettings.java` | notification settings dialog and prefs, permission, token copy for the watcher | android, notifications, settings, token
+- `android/src/io/github/aiweb/android/Watcher.java` | foreground service: own event stream, reconnects, "Watching" notification, tap opens a session | android, notifications, service, sse, background
+- `android/src/io/github/aiweb/android/Alerts.java` | events to notifications: finished reply, message from another session, question | android, notifications, reply, message, question
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release
 - `android/build/` | build output; generated, run android/build.sh instead | android, apk, build
