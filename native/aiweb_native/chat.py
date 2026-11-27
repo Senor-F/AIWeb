@@ -30,12 +30,13 @@ class ChatView(Gtk.ScrolledWindow):
 
     def _follow(self, _adj=None):
         # "changed" fires inside the viewport's layout pass, where a new scroll value would not
-        # move the content (the re-layout request is lost). Scroll on the next frame instead.
+        # move the content (the re-layout request is lost). Scroll once layout is over instead.
+        # (A tick callback added during layout was sometimes never run: the end stayed hidden.)
         if self._stick and not self._follow_queued:
             self._follow_queued = True
-            self.add_tick_callback(self._follow_tick)
+            GLib.idle_add(self._follow_now)
 
-    def _follow_tick(self, *_):
+    def _follow_now(self):
         self._follow_queued = False
         if self._stick:
             adj = self.get_vadjustment()
