@@ -1,7 +1,8 @@
 """Small Markdown to Pango markup converter for chat replies.
 
-Returns blocks: ("text", markup) for prose and ("code", plain_text) for fenced code and tables,
-which the chat shows in a monospace box. Every tag it writes is closed, so partial text
+Returns blocks: ("text", markup) for prose, ("code", plain_text) for fenced code, which the chat
+shows in a monospace box, and ("table", rows) for tables: a list of rows of cell markup, the
+first row being the header. Every tag it writes is closed, so partial text
 (while a reply streams) is always valid markup.
 """
 
@@ -66,6 +67,23 @@ def _line(line):
     return _inline(line)
 
 
+_TABLE_RULE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
+
+
+def _table(lines):
+    """Rows of cell markup; the |---| rule line is dropped, \\| stays a literal bar."""
+    rows = []
+    for line in lines:
+        if _TABLE_RULE.match(line):
+            continue
+        s = line.strip()
+        s = s[1:] if s.startswith("|") else s
+        s = s[:-1] if s.endswith("|") and not s.endswith("\\|") else s
+        cells = re.split(r"(?<!\\)\|", s)
+        rows.append([_inline(c.strip().replace("\\|", "|")) for c in cells])
+    return rows
+
+
 def blocks(text):
     result = []
     prose, code = [], None
@@ -94,7 +112,7 @@ def blocks(text):
             while i < len(lines) and lines[i].lstrip().startswith("|"):
                 table.append(lines[i])
                 i += 1
-            result.append(("code", "\n".join(table)))
+            result.append(("table", _table(table)))
             continue
         else:
             prose.append(line)

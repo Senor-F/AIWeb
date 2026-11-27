@@ -46,6 +46,43 @@ def copy_button(get_text):
     return b
 
 
+def fill_table(grid, rows):
+    """Replace the grid's cells with wrapping labels; the first row is the header."""
+    if getattr(grid, "rows", None) == rows:  # streaming: unchanged tables are not rebuilt
+        return
+    grid.rows = rows
+    while (child := grid.get_first_child()) is not None:
+        grid.remove(child)
+    for r, row in enumerate(rows):
+        for c, cell in enumerate(row):
+            css = ["table-cell"] + (["table-head"] if r == 0 else [])
+            w = label(css=css)
+            w.set_valign(Gtk.Align.START)
+            w.set_width_chars(10)  # a narrow window squeezes cells to this, not to one letter per line
+            set_markup_safe(w, cell)
+            grid.attach(w, c, r, 1, 1)
+
+
+def _show_bar(bar, adj):
+    bar.set_visible(adj.get_upper() > adj.get_page_size() + 1)
+    return GLib.SOURCE_REMOVE
+
+
+def code_box(code_label):
+    """Code keeps its lines; wide code scrolls sideways. The scrollbar is its own row below the
+    code (shown only when needed), so it never covers the last line."""
+    view = Gtk.ScrolledWindow(child=code_label, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
+                              vscrollbar_policy=Gtk.PolicyType.NEVER, propagate_natural_height=True)
+    adj = view.get_hadjustment()
+    bar = Gtk.Scrollbar(orientation=Gtk.Orientation.HORIZONTAL, adjustment=adj, visible=False)
+    # "changed" comes during layout; showing the bar then would not be laid out, so wait a moment
+    adj.connect("changed", lambda a: GLib.idle_add(_show_bar, bar, a))
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=["codebox"])
+    box.append(view)
+    box.append(bar)
+    return box
+
+
 class MarkdownBox(Gtk.Box):
     """Markdown shown as labels and code boxes; set_text reuses widgets so streaming is cheap."""
 
@@ -65,15 +102,18 @@ class MarkdownBox(Gtk.Box):
         for i, (kind, value) in enumerate(new):
             if i >= len(self.parts) or self.parts[i][0] != kind:
                 self._drop_from(i)
-                w = label(css=["code"] if kind == "code" else [], wrap=kind != "code")
-                outer = w
-                if kind == "code":  # code keeps its lines; wide code scrolls sideways
-                    outer = Gtk.ScrolledWindow(child=w, css_classes=["codebox"], vscrollbar_policy=Gtk.PolicyType.NEVER)
-                    outer.set_propagate_natural_height(True)
+                if kind == "table":
+                    w = outer = Gtk.Grid(css_classes=["mdtable"], halign=Gtk.Align.START)
+                else:
+                    w = outer = label(css=["code"] if kind == "code" else [], wrap=kind != "code")
+                if kind == "code":
+                    outer = code_box(w)
                 self.append(outer)
                 self.parts.append((kind, w, outer))
             w = self.parts[i][1]
-            if kind == "code":
+            if kind == "table":
+                fill_table(w, value)
+            elif kind == "code":
                 w.set_text(value)
             else:
                 set_markup_safe(w, value)

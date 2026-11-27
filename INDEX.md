@@ -28,8 +28,8 @@
 - `native/aiweb_native/actions.py` | send/steer/stop, new chat, past chats, sessions, billing, files | send, steer, stop, billing, upload, rename
 - `native/aiweb_native/events.py` | server events and agent UI requests | events, handleEvent, ui request, confirm
 - `native/aiweb_native/chat.py` | chat log: messages, streaming, tool lines, auto-scroll | chat, render, stream, scroll
-- `native/aiweb_native/widgets.py` | Markdown box, tool row, images, open file, helpers | markdown, tool, image, open
-- `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code
+- `native/aiweb_native/widgets.py` | Markdown box (tables, code with own scrollbar row), tool row, images, open file, helpers | markdown, tool, image, open
+- `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code, table
 - `native/aiweb_native/composer.py` | message box, attachments, paste, drop, Send/Steer/Stop buttons | composer, input, paste, drop, attach
 - `native/aiweb_native/sidebar.py` | sessions list with rename/close | sidebar, sessions, list
 - `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, past chats dialogs | dialog, confirm, prompt, picker, history

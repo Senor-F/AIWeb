@@ -10,7 +10,12 @@
 .system.error, .error .tool-state { color: @error_color; font-style: normal; }
 .meta { color: alpha(currentColor, 0.68); font-size: 0.85em; }
 .code { font-family: monospace; font-size: 0.92em; line-height: 1.35; }
-.codebox { background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.1); border-radius: 8px; padding: 10px 12px; margin: 2px 0; }
+.codebox { background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.1); border-radius: 8px; margin: 2px 0; }
+/* Padding sits on the code itself so the sideways scrollbar stays below the last line. */
+.codebox .code { padding: 10px 12px; }
+.mdtable { border: 1px solid alpha(currentColor, 0.15); border-radius: 8px; margin: 2px 0; }
+.table-cell { padding: 5px 10px; border-bottom: 1px solid alpha(currentColor, 0.08); }
+.table-head { font-weight: bold; background: alpha(currentColor, 0.06); }
 .tool { background: alpha(currentColor, 0.05); border-radius: 6px; padding: 4px 10px; font-size: 0.94em; }
 .tool-name { font-weight: bold; font-family: monospace; }
 .tool-arg { font-family: monospace; color: alpha(currentColor, 0.8); }
