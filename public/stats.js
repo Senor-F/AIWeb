@@ -159,6 +159,7 @@
 
   async function loadStats() {
     $("statsRefresh").disabled = true;
+    $("statsUpdated").textContent = "Loading… (machines that don't answer can add a few seconds)";
     try {
       const { usage, sessions: list, machines = [] } = await command({ type: "aiweb_stats" });
       statsBody.replaceChildren();

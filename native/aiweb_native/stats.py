@@ -82,6 +82,8 @@ class StatsWindow(Gtk.Window):
 
     def load(self):
         self.refresh_btn.set_sensitive(False)
+        if self.body.get_first_child() is None:  # first open: peers may take up to their timeout
+            self.body.append(label("Loading… (machines that don't answer can add a few seconds)", ["meta"]))
         self.client.send({"type": "aiweb_stats"}, self._show, self._failed)
 
     def _failed(self, message):
