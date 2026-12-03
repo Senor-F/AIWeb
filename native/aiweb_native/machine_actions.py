@@ -1,4 +1,4 @@
-"""Machine selector: this computer or a saved machine (e.g. a Steam Deck by ZeroTier IP). Mixed into MainWindow."""
+"""Machine selector: this computer or a saved machine (e.g. a Steam Deck by Tailscale IP). Mixed into MainWindow."""
 
 from gi.repository import Gio, GLib
 

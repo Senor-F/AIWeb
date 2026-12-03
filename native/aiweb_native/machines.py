@@ -1,4 +1,4 @@
-"""Other machines running AIWeb (e.g. a Steam Deck by its ZeroTier IP): name, address, token.
+"""Other machines running AIWeb (e.g. a Steam Deck by its Tailscale IP): name, address, token.
 
 Saved privately in ~/.config/aiweb/machines.json with the one last shown. "This computer"
 is not in the file: it always comes from the env file (see settings.py).

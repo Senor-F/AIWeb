@@ -152,8 +152,8 @@ def new_session(parent, start_dir, auth_status, last_auth, done, remote=None):
 def machine(parent, old, done):
     """Name, address and token of another machine; done(dict), done("remove") or done(None)."""
     win, box = _window(parent, "Edit machine" if old else "Add machine", 460)
-    box.append(label("A name, and the address AIWeb listens on there, e.g. that machine's ZeroTier IP and port "
-                     "(192.168.x.y:8787). Pasting its full #t= link fills in the token too.", selectable=False))
+    box.append(label("A name, and the address AIWeb listens on there, e.g. that machine's Tailscale IP and port "
+                     "(100.x.y.z:8787). Pasting its full #t= link fills in the token too.", selectable=False))
     fields = {}
     for key, title, value in (("name", "Name", (old or {}).get("name", "")), ("url", "Address", (old or {}).get("url", "")),
                               ("token", "Token (AIWEB_TOKEN in that machine's ~/.config/aiweb/env)", (old or {}).get("token", ""))):

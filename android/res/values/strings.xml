@@ -6,11 +6,11 @@
     <string name="machine_remove">Remove</string>
     <string name="machine_name_hint">Name, e.g. Desktop or Steam Deck</string>
     <string name="address_hint">http://host:8787/</string>
-    <string name="address_help">A name, and the address AIWeb listens on there, e.g. that machine\'s ZeroTier IP and port. The page asks for each machine\'s token once.</string>
+    <string name="address_help">A name, and the address AIWeb listens on there, e.g. that machine\'s Tailscale IP and port. The page asks for each machine\'s token once.</string>
     <string name="connect">Connect</string>
     <string name="retry">Retry</string>
     <string name="other_machine">Other machine…</string>
-    <string name="unreachable">Can\'t reach AIWeb at %1$s.\n\nIs ZeroTier (or the network) on, and is AIWeb running?\n\n%2$s</string>
+    <string name="unreachable">Can\'t reach AIWeb at %1$s.\n\nIs Tailscale (or the network) on, and is AIWeb running?\n\n%2$s</string>
     <string name="downloading">Downloading %1$s</string>
     <string name="download_failed">Download failed: %1$s</string>
     <string name="no_app">No app can open this.</string>

@@ -1,4 +1,4 @@
-// AIWeb Android app: saved machines (a name and an address each, e.g. a ZeroTier IP and port),
+// AIWeb Android app: saved machines (a name and an address each, e.g. a Tailscale IP and port),
 // the picker that switches between them, and the add/edit dialog.
 package io.github.aiweb.android;
 

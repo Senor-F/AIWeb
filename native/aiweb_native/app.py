@@ -56,7 +56,7 @@ class App(Gtk.Application):
                 raise RuntimeError({
                     "token": f"{s.name} did not accept the token: menu → Edit this machine…",
                     "other": f"{s.base} on {s.name} is not AIWeb: check the address",
-                }.get(state, f"Can't reach {s.name} at {s.base}. Is ZeroTier (or the network) on, and is AIWeb running there?"))
+                }.get(state, f"Can't reach {s.name} at {s.base}. Is Tailscale (or the network) on, and is AIWeb running there?"))
             if state == "token":
                 raise RuntimeError(f"An AIWeb server on port {s.port} uses another token; set AIWEB_TOKEN in {settings.ENV_FILE}")
             if state == "other":

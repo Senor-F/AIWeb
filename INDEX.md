@@ -22,7 +22,7 @@
 - `native/aiweb-native` | native GTK 4 app launcher (no browser); `--cwd DIR` | native, gtk, desktop, launcher
 - `native/install-linux.sh` | app menu entry and icon for the native app (--remove) | install, desktop entry, menu, native
 - `native/aiweb_native/app.py` | Gtk.Application: settings, reuse or start the server, stop it on quit | app, start, shutdown, server
-- `native/aiweb_native/machines.py` | saved other machines (name, ZeroTier/LAN address, token) in machines.json, address parsing | machine, selector, zerotier, remote, token
+- `native/aiweb_native/machines.py` | saved other machines (name, Tailscale/LAN address, token) in machines.json, address parsing | machine, selector, zerotier, remote, token
 - `native/aiweb_native/machine_actions.py` | Machine menu section, switching machines, add/edit/remove | machine, switch, menu, remote
 - `native/aiweb_native/settings.py` | env file (token, host, port), server probe, private server start | settings, token, env, probe
 - `native/aiweb_native/client.py` | HTTP commands, uploads, event stream thread, main-loop callbacks | client, command, events, sse, upload
@@ -56,7 +56,7 @@
 - `android/res/xml/network_security.xml` | allows plain http (private network) | android, cleartext, http
 - `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels, window.AIWebApp bridge (settings, machine picker), notification tap | android, webview, back, activity, bridge
 - `android/src/io/github/aiweb/android/Address.java` | current machine's address, cleaning and comparing addresses | android, address, url, origin
-- `android/src/io/github/aiweb/android/Machines.java` | saved machines (name + ZeroTier/LAN address), picker, add/edit/remove dialog, switching | android, machine, selector, zerotier, switch, address
+- `android/src/io/github/aiweb/android/Machines.java` | saved machines (name + Tailscale/LAN address), picker, add/edit/remove dialog, switching | android, machine, selector, zerotier, switch, address
 - `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Other machine), file picker | android, offline, error, file chooser, attach
 - `android/src/io/github/aiweb/android/NotifySettings.java` | notification settings dialog and prefs, permission, per-machine token copy for the watcher | android, notifications, settings, token
 - `android/src/io/github/aiweb/android/Watcher.java` | foreground service: own event stream, reconnects, "Watching" notification, tap opens a session | android, notifications, service, sse, background

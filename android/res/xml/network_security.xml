@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- AIWeb runs on plain http inside a private network (ZeroTier, LAN). The user picks the address in the app,
+<!-- AIWeb runs on plain http inside a private network (Tailscale, LAN). The user picks the address in the app,
      so cleartext cannot be limited to one host at build time. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="true" />
