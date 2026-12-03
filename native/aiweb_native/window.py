@@ -25,6 +25,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.active = self.loaded = None
         self.busy, self.chat_empty, self.model = False, False, None
         self.model_keys, self.syncing = [], False
+        self.stats_win = None
         self.text_size = TextSize()
         self._build_header()
         self.chat = ChatView()
@@ -35,7 +36,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         main.append(self.folder_btn)
         main.append(self.chat)
         main.append(Clamp(self.composer))
-        self.sidebar = Sidebar(self.activate, self.rename, self.close_session, self.new_session)
+        self.sidebar = Sidebar(self.activate, self.rename, self.close_session, self.new_session, self.show_stats)
         self.split = Gtk.Paned(start_child=self.sidebar, end_child=main, position=260, shrink_start_child=False, resize_start_child=False)
         self.set_child(self.split)
         self.set_focus(self.composer.view)  # start typing at once; no message gets selected

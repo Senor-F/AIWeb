@@ -33,9 +33,10 @@
 - `native/aiweb_native/widgets.py` | Markdown box (tables, code with own scrollbar row), tool row, images, open file, helpers | markdown, tool, image, open
 - `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code, table
 - `native/aiweb_native/composer.py` | message box, attachments, paste, drop, Send/Steer/Stop buttons | composer, input, paste, drop, attach
-- `native/aiweb_native/sidebar.py` | sessions list with rename/close | sidebar, sessions, list
+- `native/aiweb_native/sidebar.py` | sessions list with rename/close, Usage & stats button | sidebar, sessions, list
 - `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, machine, past chats dialogs | dialog, confirm, prompt, picker, history
 - `native/aiweb_native/readable.py` | centred reading column (Clamp), text size zoom saved in native.ini | readable, clamp, column, width, zoom, text size, font
+- `native/aiweb_native/stats.py` | Usage & stats window (sidebar button): plan limits, API budget, session context, totals; Refresh/F5 | stats, usage, budget, limits, context
 - `native/aiweb_native/style.css` | native app styles | css, style, theme
 - `pi-usage.ts` | pi extension: logs each reply (tokens, cost, plan/API) and Claude plan limit headers for the Stats page; symlink into pi's extensions/ to count terminal pi | usage, tokens, cost, limits, ratelimit, budget
 - `usage-store.mjs` | usage log and plan limits on disk (<data dir>/aiweb/usage), totals per period/model/day, API credit budget | usage, stats, totals, budget, ledger

@@ -42,3 +42,7 @@
 .dialog-body { padding: 16px; }
 .chat-row { padding: 6px 8px; }
 button.small { min-height: 20px; min-width: 20px; padding: 2px 6px; }
+
+/* Usage & stats window */
+levelbar.stat-bar block.filled { background-color: @accent_bg_color; }
+levelbar.stat-bar.warn block.filled { background-color: #d9534f; background-image: none; border-color: #d9534f; }

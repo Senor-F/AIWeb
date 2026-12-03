@@ -1,4 +1,4 @@
-"""Sessions sidebar: running sessions with state, rename and close, and a New session button."""
+"""Sessions sidebar: running sessions with state, rename and close, New session and Usage & stats buttons."""
 
 import os
 
@@ -18,9 +18,9 @@ def short_path(p, keep=34):
 
 
 class Sidebar(Gtk.Box):
-    """on_pick(id), on_rename(session), on_close(session), on_new() are set by the window."""
+    """on_pick(id), on_rename(session), on_close(session), on_new(), on_stats() are set by the window."""
 
-    def __init__(self, on_pick, on_rename, on_close, on_new):
+    def __init__(self, on_pick, on_rename, on_close, on_new, on_stats):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, css_classes=["sidebar"], width_request=250)
         self.on_pick, self.on_rename, self.on_close = on_pick, on_rename, on_close
         head = Gtk.Box(spacing=6, css_classes=["sidebar-head"])
@@ -35,6 +35,9 @@ class Sidebar(Gtk.Box):
         self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=["navigation-sidebar"])
         self.list.connect("row-activated", self._activated)
         self.append(Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        stats = Gtk.Button(label="Usage & stats", css_classes=["flat"], tooltip_text="Plan limits, API credit budget, context and totals")
+        stats.connect("clicked", lambda *_: on_stats())
+        self.append(stats)
         self._filling = False
 
     def _activated(self, _list, row):

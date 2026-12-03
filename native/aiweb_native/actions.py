@@ -8,6 +8,7 @@ from gi.repository import Gio, GLib, Gtk
 from . import dialogs
 from .composer import is_image
 from .sidebar import session_label
+from .stats import StatsWindow
 
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024  # the server's request limit
 
@@ -164,6 +165,13 @@ class Actions:
         self.client.send({"type": "aiweb_history"}, lambda r: dialogs.past_chats(self, (r or {}).get("chats", []), resume), self.error)
 
     # ---------- sessions ----------
+
+    def show_stats(self):
+        if self.stats_win is None:
+            self.stats_win = StatsWindow(self, self.client)
+            self.stats_win.connect("close-request", lambda *_: setattr(self, "stats_win", None) or False)
+        self.stats_win.present()
+        self.stats_win.load()
 
     def new_session(self):
         start = (self.session() or {}).get("cwd") or self.start_dir
