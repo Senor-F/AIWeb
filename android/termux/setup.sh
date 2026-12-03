@@ -6,13 +6,14 @@
 # Safe to run again: it updates AIWeb from a newer bundle and leaves existing logins and settings alone.
 
 set -euo pipefail
+trap 'echo "setup.sh failed at line $LINENO; run it again after fixing the cause"' ERR
 SRC=$(cd "$(dirname "$0")" && pwd)
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/aiweb"
 
 say() { printf '\n== %s\n' "$*"; }
 
 say "Termux packages (Node.js, git, OpenSSL)"
-yes | pkg upgrade -y >/dev/null
+pkg upgrade -y -o Dpkg::Options::=--force-confnew >/dev/null
 pkg install -y nodejs git openssl-tool >/dev/null
 node --version
 
