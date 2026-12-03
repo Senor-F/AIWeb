@@ -1,0 +1,32 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# AIWeb server inside Termux: aiweb start | stop | status | log | address
+# Listens on 127.0.0.1 only, so just the apps on this phone can reach it. Holds a wake lock while running.
+
+set -u
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/aiweb"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/aiweb"
+PORT=8787
+mkdir -p "$STATE"
+
+running() { [ -f "$STATE/server.pid" ] && kill -0 "$(cat "$STATE/server.pid")" 2>/dev/null; }
+
+case "${1:-status}" in
+  start)
+    if running; then echo "AIWeb already running (pid $(cat "$STATE/server.pid"))"; exit 0; fi
+    set -a; . "$CONFIG/env"; set +a
+    command -v termux-wake-lock >/dev/null && termux-wake-lock
+    nohup node "$HOME/AIWeb/server.mjs" --cwd "$HOME" --root "$HOME" --host 127.0.0.1 --port "$PORT" >> "$STATE/server.log" 2>&1 &
+    echo $! > "$STATE/server.pid"
+    sleep 2
+    if running; then echo "AIWeb running on http://127.0.0.1:$PORT (pid $!)"; else echo "AIWeb failed to start:"; tail -n 15 "$STATE/server.log"; exit 1; fi
+    ;;
+  stop)
+    if running; then kill "$(cat "$STATE/server.pid")"; echo "AIWeb stopped"; else echo "AIWeb was not running"; fi
+    rm -f "$STATE/server.pid"
+    command -v termux-wake-unlock >/dev/null && termux-wake-unlock
+    ;;
+  status) if running; then echo "AIWeb running (pid $(cat "$STATE/server.pid"))"; else echo "AIWeb stopped"; fi ;;
+  log) tail -n 40 "$STATE/server.log" ;;
+  address) . "$CONFIG/env"; echo "http://127.0.0.1:$PORT/#t=$AIWEB_TOKEN" ;;
+  *) echo "usage: aiweb start | stop | status | log | address"; exit 2 ;;
+esac

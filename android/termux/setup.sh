@@ -1,0 +1,70 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# AIWeb on the phone itself: installs Node, pi and AIWeb in Termux and sets up the two pi logins' folders.
+# Run from the folder that holds this script, aiweb.bundle (git bundle of AIWeb) and optionally peers.json:
+#   termux-setup-storage            (once, allows reading Downloads)
+#   bash ~/storage/downloads/aiweb-termux/setup.sh
+# Safe to run again: it updates AIWeb from a newer bundle and leaves existing logins and settings alone.
+
+set -euo pipefail
+SRC=$(cd "$(dirname "$0")" && pwd)
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/aiweb"
+
+say() { printf '\n== %s\n' "$*"; }
+
+say "Termux packages (Node.js, git, OpenSSL)"
+yes | pkg upgrade -y >/dev/null
+pkg install -y nodejs git openssl-tool >/dev/null
+node --version
+
+say "pi coding agent"
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent >/dev/null
+pi --version
+
+say "AIWeb code"
+if [ -d "$HOME/AIWeb/.git" ]; then
+  git -C "$HOME/AIWeb" fetch -q "$SRC/aiweb.bundle" HEAD && git -C "$HOME/AIWeb" merge -q --ff-only FETCH_HEAD
+else
+  git clone -q "$SRC/aiweb.bundle" "$HOME/AIWeb"
+fi
+git -C "$HOME/AIWeb" log --oneline -1
+
+say "pi config folders: ~/.pi/agent (API credits) and ~/.pi/agent-subscription (Claude plan)"
+mkdir -p "$HOME/.pi/agent/extensions" "$HOME/.pi/agent/sessions" "$HOME/.pi/agent-subscription/extensions"
+if [ ! -f "$HOME/.pi/agent/settings.json" ] && [ -f "$SRC/settings.json" ]; then cp "$SRC/settings.json" "$HOME/.pi/agent/settings.json"; fi
+for f in settings.json sessions; do
+  [ -e "$HOME/.pi/agent-subscription/$f" ] || ln -s "../agent/$f" "$HOME/.pi/agent-subscription/$f"
+done
+for d in agent agent-subscription; do ln -sfn "$HOME/AIWeb/pi-usage.ts" "$HOME/.pi/$d/extensions/aiweb-usage.ts"; done
+
+say "Shell: pi uses the Claude plan by default, pi-api uses API credits, aiweb starts/stops the server"
+if ! grep -q 'aiweb-termux' "$HOME/.bashrc" 2>/dev/null; then
+  cat >> "$HOME/.bashrc" <<'EOF'
+
+# aiweb-termux: pi defaults to the Claude plan login; `pi-api` uses API credits; `aiweb start|stop|status|log`
+export PI_CODING_AGENT_DIR="$HOME/.pi/agent-subscription"
+alias pi-api='PI_CODING_AGENT_DIR="$HOME/.pi/agent" pi'
+alias aiweb='bash "$HOME/AIWeb/android/termux/aiweb.sh"'
+EOF
+fi
+
+say "AIWeb settings in $CONFIG"
+mkdir -p "$CONFIG"
+chmod 700 "$CONFIG"
+if [ ! -f "$CONFIG/env" ]; then
+  (umask 077; printf 'AIWEB_TOKEN=%s\n' "$(openssl rand -hex 16)" > "$CONFIG/env")
+fi
+if [ -f "$SRC/peers.json" ]; then
+  (umask 077; cp "$SRC/peers.json" "$CONFIG/peers.json")
+  rm -f "$SRC/peers.json" # it holds the other machines' tokens: keep it out of shared storage
+fi
+
+bash "$HOME/AIWeb/android/termux/aiweb.sh" start
+cat <<'EOF'
+
+== Next (by hand, once):
+  1. Claude plan login:  PI_CODING_AGENT_DIR=~/.pi/agent-subscription pi auth login anthropic
+  2. API credits login:  PI_CODING_AGENT_DIR=~/.pi/agent pi auth login anthropic --api-key
+  3. In the AIWeb app: Machine… > Add, name "This phone", address = the line printed by:  aiweb address
+     (long-press in Termux to copy it). Then restart the server:  aiweb stop; aiweb start
+  Open a new Termux tab (or run: source ~/.bashrc) so the pi-api and aiweb shortcuts exist.
+EOF

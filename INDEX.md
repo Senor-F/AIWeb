@@ -57,6 +57,8 @@
 - `public/icon.svg` | page icon | icon
 - `.gitignore` | keeps build output out of git | ignore, build
 - `android/build.sh` | builds android/build/AIWeb.apk without Gradle (aapt2, javac, d8, apksigner); default address from env file; makes the signing key | android, apk, build, sign, keystore
+- `android/termux/setup.sh` | AIWeb on the phone: installs Node, pi and AIWeb in Termux, plan/API config folders, token, peers, starts the server | termux, phone, android, pi, install, setup
+- `android/termux/aiweb.sh` | Termux server control: aiweb start/stop/status/log/address (127.0.0.1 only, wake lock) | termux, start, stop, address, token
 - `android/AndroidManifest.xml` | Android package, permissions, activity | android, manifest, permission
 - `android/res/values/strings.xml` | Android app texts | android, strings, text
 - `android/res/xml/network_security.xml` | allows plain http (private network) | android, cleartext, http
