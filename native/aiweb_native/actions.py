@@ -169,15 +169,15 @@ class Actions:
         start = (self.session() or {}).get("cwd") or self.start_dir
 
         def create(path, engine, auth):
-            if engine == "pi":
-                self.last_auth = auth
             cmd = {"type": "aiweb_create_session", "path": path, "auth": auth, "engine": engine}
             self.client.send(cmd, lambda info: self.activate((info or {}).get("id")), self.error)
 
         def show(status):
             self.auth_status = status or self.auth_status
             remote = self.client.s.name if self.client.s.remote else None
-            dialogs.new_session(self, start, self.auth_status, self.last_auth, create, remote)
+            # Default billing: the Claude plan; API credits only while the plan is not logged in.
+            default = "subscription" if self.auth_status.get("subscription") else "api"
+            dialogs.new_session(self, start, self.auth_status, default, create, remote)
 
         self.client.send({"type": "aiweb_check_auth"}, show, lambda _m: show(None))
 
@@ -223,5 +223,4 @@ class Actions:
         if s.get("engine") != "pi":
             return self.error("Claude Code sessions always use Claude Code's own login")
         if auth != s.get("auth"):
-            self.last_auth = auth
             self.client.send({"type": "aiweb_set_auth", "auth": auth}, lambda _r: self.reload_later(), self.error)

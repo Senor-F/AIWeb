@@ -103,7 +103,6 @@ $("pickerUse").addEventListener("click", async () => {
       const engine = $("pickerEngine").value;
       const auth = $("pickerAuth").value;
       store.set("aiweb-engine", engine);
-      if (engine === "pi") store.set("aiweb-auth", auth);
       const info = await command({ type: "aiweb_create_session", path: target, auth, engine });
       sessions = [...sessions.filter((x) => x.id !== info.id), info];
       closePicker();
@@ -346,10 +345,8 @@ $("authSelect").addEventListener("focus", async () => {
   if (s) renderAuthOptions($("authSelect"), s.auth);
 });
 
-// Default for new sessions: last choice on this device, else whichever login works (plan first).
+// Default for new sessions: the Claude plan; API credits only while the plan is not logged in.
 function preferredAuth() {
-  const saved = store.get("aiweb-auth");
-  if (saved && authStatus[saved]) return saved;
   return authStatus.subscription ? "subscription" : "api";
 }
 
@@ -376,7 +373,6 @@ $("authSelect").addEventListener("change", async (e) => {
   e.target.disabled = true;
   try {
     await command({ type: "aiweb_set_auth", auth });
-    store.set("aiweb-auth", auth);
     loadedId = null;
     await activate(activeId);
   } catch (err) {

@@ -101,7 +101,7 @@ def choose(parent, title, options, done):
     win.present()
 
 
-def new_session(parent, start_dir, auth_status, last_auth, done, remote=None):
+def new_session(parent, start_dir, auth_status, default_auth, done, remote=None):
     """Pick folder, agent and billing; done(path, engine, auth). remote: machine name, the folder is typed."""
     win, box = _window(parent, "New session", 460)
     folder = [start_dir]
@@ -135,7 +135,7 @@ def new_session(parent, start_dir, auth_status, last_auth, done, remote=None):
     auths = list(AUTH_LABEL)
     names = [f"{AUTH_LABEL[a]}{'' if auth_status.get(a) else ' (not logged in)'}" for a in auths]
     billing = Gtk.DropDown.new_from_strings(names)
-    billing.set_selected(auths.index(last_auth) if last_auth in auths else 0)
+    billing.set_selected(auths.index(default_auth) if default_auth in auths else 0)
     billing_title = label("Billing (Pi only)", ["section"], selectable=False)
     box.append(billing_title)
     box.append(billing)

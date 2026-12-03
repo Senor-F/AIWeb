@@ -25,7 +25,6 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.active = self.loaded = None
         self.busy, self.chat_empty, self.model = False, False, None
         self.model_keys, self.syncing = [], False
-        self.last_auth = "api"
         self.text_size = TextSize()
         self._build_header()
         self.chat = ChatView()
