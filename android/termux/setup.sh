@@ -37,16 +37,13 @@ for f in settings.json sessions; do
 done
 for d in agent agent-subscription; do ln -sfn "$HOME/AIWeb/pi-usage.ts" "$HOME/.pi/$d/extensions/aiweb-usage.ts"; done
 
-say "Shell: pi uses the Claude plan by default, pi-api uses API credits, aiweb starts/stops the server"
-if ! grep -q 'aiweb-termux' "$HOME/.bashrc" 2>/dev/null; then
-  cat >> "$HOME/.bashrc" <<'EOF'
-
-# aiweb-termux: pi defaults to the Claude plan login; `pi-api` uses API credits; `aiweb start|stop|status|log`
-export PI_CODING_AGENT_DIR="$HOME/.pi/agent-subscription"
-alias pi-api='PI_CODING_AGENT_DIR="$HOME/.pi/agent" pi'
-alias aiweb='bash "$HOME/AIWeb/android/termux/aiweb.sh"'
-EOF
-fi
+say "Commands: pi uses the Claude plan by default, pi-api uses API credits, aiweb runs the server"
+# Real commands in $PREFIX, not ~/.bashrc aliases: they work in every tab, new or old, and in scripts.
+echo 'export PI_CODING_AGENT_DIR="$HOME/.pi/agent-subscription"' > "$PREFIX/etc/profile.d/aiweb.sh"
+printf '#!%s/bin/sh\nPI_CODING_AGENT_DIR="$HOME/.pi/agent" exec pi "$@"\n' "$PREFIX" > "$PREFIX/bin/pi-api"
+printf '#!%s/bin/sh\nexec bash "$HOME/AIWeb/android/termux/aiweb.sh" "$@"\n' "$PREFIX" > "$PREFIX/bin/aiweb"
+chmod 755 "$PREFIX/bin/pi-api" "$PREFIX/bin/aiweb"
+sed -i '/^# aiweb-termux:/,/^alias aiweb=/d' "$HOME/.bashrc" 2>/dev/null || true # older set-up's aliases
 
 say "AIWeb settings in $CONFIG"
 mkdir -p "$CONFIG"
@@ -67,5 +64,5 @@ cat <<'EOF'
   2. API credits login:  PI_CODING_AGENT_DIR=~/.pi/agent pi auth login anthropic --api-key
   3. In the AIWeb app: Machine… > Add, name "This phone", address = the line printed by:  aiweb address
      (long-press in Termux to copy it). Then restart the server:  aiweb stop; aiweb start
-  Open a new Termux tab (or run: source ~/.bashrc) so the pi-api and aiweb shortcuts exist.
+  New Termux tabs default pi to the Claude plan; in this tab run:  export PI_CODING_AGENT_DIR=~/.pi/agent-subscription
 EOF
