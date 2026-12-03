@@ -27,19 +27,35 @@ import {
   sessionsRecord,
 } from "./sessions.mjs";
 import { saveUpload } from "./uploads.mjs";
-import { setBudget, usageSummary } from "./usage-store.mjs";
+import { askPeers, machineName } from "./peers.mjs";
+import { exportUsage, setBudget, usageStart, usageSummary } from "./usage-store.mjs";
 
 // ---------- HTTP ----------
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
 const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/app.js", "/timestamps.js", "/drop.js", "/stats.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
 
+// This machine's usage plus every reachable peer's (see peers.mjs), as one Stats page.
+async function combinedStats() {
+  const self = machineName();
+  const [local, peers] = await Promise.all([sessionStats(), askPeers({ type: "aiweb_usage_export", since: usageStart() })]);
+  const reached = peers.filter((p) => !p.error);
+  const sessions = [...local.map((x) => ({ ...x, machine: self })), ...reached.flatMap((p) => (p.sessions || []).map((x) => ({ ...x, machine: p.name })))];
+  const machines = [{ name: self }, ...peers.map((p) => ({ name: p.name, error: p.error }))];
+  return ok({ usage: usageSummary(self, reached), sessions, machines });
+}
+
 async function runCommand(command) {
   if (!command || typeof command.type !== "string") return fail("Bad command");
   if (command.type === "aiweb_create_session") return createSession(command.path, command.auth, command.engine);
-  if (command.type === "aiweb_stats") return ok({ usage: usageSummary(), sessions: await sessionStats() });
+  if (command.type === "aiweb_stats") return combinedStats();
+  if (command.type === "aiweb_usage_export") return ok({ ...exportUsage(command.since), sessions: await sessionStats() });
   if (command.type === "aiweb_set_budget") {
-    return setBudget(command.amount, command.since) ? ok(usageSummary()) : fail("Enter the credit amount in dollars");
+    const updated = command.updated || Date.now();
+    if (!setBudget(command.amount, command.since, updated)) return fail("Enter the credit amount in dollars");
+    // The credits belong to the account, so every machine keeps the same budget.
+    if (!command.fromPeer) await askPeers({ type: "aiweb_set_budget", amount: command.amount, since: command.since, updated, fromPeer: true });
+    return ok();
   }
   if (command.type === "aiweb_check_auth") {
     await refreshAuthStatus();

@@ -55,10 +55,11 @@ export function recordLimits(windows, source) {
 
 // ---------- budget ----------
 
-export function setBudget(amount, since) {
+// `updated` lets machines that share the budget keep the newest one.
+export function setBudget(amount, since, updated = Date.now()) {
   const value = Number(amount);
-  if (!Number.isFinite(value) || value < 0) return false;
-  writeJson(BUDGET_FILE, { amount: value, since: Number(since) || Date.now() });
+  if (amount === "" || !Number.isFinite(value) || value < 0) return false;
+  writeJson(BUDGET_FILE, { amount: value, since: Number(since) || Date.now(), updated: Number(updated) || Date.now() });
   return true;
 }
 
@@ -92,22 +93,52 @@ function add(totals, r) {
   for (const k of ["in", "out", "cr", "cw", "cost"]) totals[k] += Number(r[k]) || 0;
 }
 
-// Totals per billing kind ("plan", "api", "unknown") for each period, plus per model and per day.
-export function usageSummary() {
+function periodStarts(budget) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const budget = readJson(BUDGET_FILE, null);
   const periods = { today, week: today - 6 * DAY_MS, month: new Date(now.getFullYear(), now.getMonth(), 1).getTime() };
   if (budget) periods.budget = budget.since;
-  const from = Math.min(...Object.values(periods), today - 13 * DAY_MS);
+  return { periods, today, from: Math.min(...Object.values(periods), today - 13 * DAY_MS) };
+}
+
+// What another machine needs to add this one to its Stats page.
+export function exportUsage(since) {
+  const budget = readJson(BUDGET_FILE, null);
+  return { lines: readReplies(Number(since) || periodStarts(budget).from), limits: readJson(LIMITS_FILE, null), budget };
+}
+export const usageStart = () => periodStarts(readJson(BUDGET_FILE, null)).from;
+
+// Plan limits are per account: keep the newest reading of each window from any machine.
+function newestLimits(list) {
+  const windows = {};
+  for (const l of list) for (const [k, w] of Object.entries(l?.windows || {})) if (!windows[k] || w.at > windows[k].at) windows[k] = w;
+  return Object.keys(windows).length ? { windows } : null;
+}
+
+// Totals per billing kind ("plan", "api", "unknown") for each period, plus per model, day and machine.
+// `machines`: [{ name, lines, limits, budget }]; the first is this machine.
+export function usageSummary(self, peers = []) {
+  const machines = [{ name: self, ...exportUsage(usageStart()) }, ...peers];
+  const budget = machines.map((m) => m.budget).filter(Boolean).sort((a, b) => (b.updated || 0) - (a.updated || 0))[0] || null;
+  const { periods, today } = periodStarts(budget);
   const totals = Object.fromEntries(Object.keys(periods).map((p) => [p, {}]));
   const models = {};
   const days = {};
-  for (const r of readReplies(from)) {
-    const kind = r.billing || "unknown";
-    for (const [p, start] of Object.entries(periods)) if (r.t >= start) add((totals[p][kind] ||= emptyTotals()), r);
-    if (r.t >= periods.month) add((models[`${kind}|${r.model || "?"}`] ||= emptyTotals()), r);
-    if (r.t >= today - 13 * DAY_MS) add(((days[dayKey(new Date(r.t))] ||= {})[kind] ||= emptyTotals()), r);
+  const byMachine = {};
+  const seen = new Set();
+  for (const m of machines) {
+    for (const r of m.lines || []) {
+      if (seen.has(r.id)) continue;
+      seen.add(r.id);
+      const kind = r.billing || "unknown";
+      for (const [p, start] of Object.entries(periods)) if (r.t >= start) add((totals[p][kind] ||= emptyTotals()), r);
+      if (r.t >= periods.month) {
+        add((models[`${kind}|${r.model || "?"}`] ||= emptyTotals()), r);
+        add(((byMachine[m.name] ||= {})[kind] ||= emptyTotals()), r);
+      }
+      if (r.t >= today - 13 * DAY_MS) add(((days[dayKey(new Date(r.t))] ||= {})[kind] ||= emptyTotals()), r);
+    }
   }
-  return { limits: readJson(LIMITS_FILE, null), totals, models, days, budget, periods, now: Date.now(), dir: USAGE_DIR };
+  const limits = newestLimits(machines.map((m) => m.limits));
+  return { limits, totals, models, days, byMachine, budget, periods, now: Date.now(), dir: USAGE_DIR };
 }

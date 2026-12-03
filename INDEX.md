@@ -39,6 +39,7 @@
 - `native/aiweb_native/stats.py` | Usage & stats window (sidebar button): plan limits, API budget, session context, totals; Refresh/F5 | stats, usage, budget, limits, context
 - `native/aiweb_native/style.css` | native app styles | css, style, theme
 - `pi-usage.ts` | pi extension: logs each reply (tokens, cost, plan/API) and Claude plan limit headers for the Stats page; symlink into pi's extensions/ to count terminal pi | usage, tokens, cost, limits, ratelimit, budget
+- `peers.mjs` | other AIWeb machines for combined stats (<config dir>/aiweb/peers.json: name, url, token), asks them in parallel | peers, machines, combined, unified, deck
 - `usage-store.mjs` | usage log and plan limits on disk (<data dir>/aiweb/usage), totals per period/model/day, API credit budget | usage, stats, totals, budget, ledger
 - `claude-usage.mjs` | Claude Code session usage: per-turn log lines, context %, rate_limit_event to plan limits | claude, usage, context, limits
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session

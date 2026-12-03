@@ -98,9 +98,13 @@ class StatsWindow(Gtk.Window):
         self._clear()
         u = data.get("usage") or {}
         self.body.append(label(f"Refreshed {time.strftime('%H:%M:%S')}", ["meta"]))
+        machines = data.get("machines") or []
+        if len(machines) > 1:
+            parts = [f"{m['name']} (not reached: {m['error']})" if m.get("error") else m["name"] for m in machines]
+            self._section("Machines", f"Combined from {' · '.join(parts)}. Each figure counts once, whichever machine logged it.")
         self._limits(u.get("limits"), u.get("now", time.time() * 1000))
         self._budget(u)
-        self._sessions(data.get("sessions") or [])
+        self._sessions(data.get("sessions") or [], len(machines) > 1)
         self._totals(u)
 
     def _section(self, title, note=None):
@@ -166,14 +170,14 @@ class StatsWindow(Gtk.Window):
         cmd = {"type": "aiweb_set_budget", "amount": amount.strip(), "since": int(day.timestamp() * 1000)}
         self.client.send(cmd, lambda _u: self.load(), self._failed)
 
-    def _sessions(self, sessions):
+    def _sessions(self, sessions, multi):
         self._section("Open sessions", "Context = how full the model's memory of this chat is." if sessions else "No running sessions.")
         rows = []
         for s in sessions:
             who = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             who.append(label(s.get("name") or os.path.basename(s.get("cwd", "").rstrip("/")) or s.get("cwd", "")))
             billing = "Claude Code" if s.get("engine") == "claude" else "plan" if s.get("auth") == "subscription" else "API"
-            who.append(label(" · ".join(x for x in (billing, s.get("model")) if x), ["meta"]))
+            who.append(label(" · ".join(x for x in (s.get("machine") if multi else "", billing, s.get("model")) if x), ["meta"]))
             ctx = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             c = s.get("context") or {}
             if c.get("percent") is not None:
@@ -194,11 +198,15 @@ class StatsWindow(Gtk.Window):
         heads = [BILLING_LABEL[k] for k in kinds]
         cell = lambda t: f"{usd(t['cost'])} · {tok(tokens(t))}" if t else "–"
         self._table([""] + heads, [[PERIODS[p]] + [cell(totals[p].get(k)) for k in kinds] for p in PERIODS if p in totals])
+        day_cell = lambda t: f"{usd(t['cost'])} · {t['replies']}×" if t else "–"
         days = sorted((u.get("days") or {}).items(), reverse=True)
         if days:
             self._section("Last 14 days")
-            day_cell = lambda t: f"{usd(t['cost'])} · {t['replies']}×" if t else "–"
             self._table(["Day"] + heads, [[d[5:]] + [day_cell(v.get(k)) for k in kinds] for d, v in days])
+        machines = (u.get("byMachine") or {}).items()
+        if len(machines) > 1:
+            self._section("By machine, this month")
+            self._table(["Machine"] + heads, [[name] + [day_cell(m.get(k)) for k in kinds] for name, m in machines])
         models = sorted((u.get("models") or {}).items(), key=lambda kv: -kv[1]["cost"])
         if models:
             self._section("By model, this month")

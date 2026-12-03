@@ -103,13 +103,19 @@ function renderBudget(u) {
   box.append(form);
 }
 
-function renderSessions(list) {
+function renderMachines(machines) {
+  if (machines.length < 2) return;
+  const parts = machines.map((m) => (m.error ? `${m.name} (not reached: ${m.error})` : m.name));
+  section("Machines", `Combined from ${parts.join(" · ")}. Each figure counts once, whichever machine logged it.`);
+}
+
+function renderSessions(list, multi) {
   const box = section("Open sessions", list.length ? "Context = how full the model's memory of this chat is." : "No running sessions.");
   table(box, ["Session", "Context", "Tokens", "Cost"], list.map((s) => {
     const who = el("div");
     who.append(el("div", "", s.name || s.cwd.split("/").pop() || s.cwd));
     const billing = s.engine === "claude" ? "Claude Code" : s.auth === "subscription" ? "plan" : "API";
-    who.append(el("div", "muted-note", [billing, s.model].filter(Boolean).join(" · ")));
+    who.append(el("div", "muted-note", [multi ? s.machine : "", billing, s.model].filter(Boolean).join(" · ")));
     const ctx = el("div");
     if (s.context?.percent != null) {
       ctx.append(el("div", "", `${s.context.percent}% of ${tok(s.context.contextWindow)}`), bar(s.context.percent / 100, 0.8));
@@ -134,6 +140,11 @@ function renderTotals(u) {
     const daysBox = section("Last 14 days");
     table(daysBox, ["Day", ...kinds.map((k) => BILLING_LABEL[k])], days.map(([day, d]) => [day.slice(5), ...kinds.map((k) => (d[k] ? `${usd(d[k].cost)} · ${d[k].replies}×` : "–"))]));
   }
+  const machines = Object.entries(u.byMachine || {});
+  if (machines.length > 1) {
+    const machineBox = section("By machine, this month");
+    table(machineBox, ["Machine", ...kinds.map((k) => BILLING_LABEL[k])], machines.map(([name, m]) => [name, ...kinds.map((k) => (m[k] ? `${usd(m[k].cost)} · ${m[k].replies}×` : "–"))]));
+  }
   const models = Object.entries(u.models).sort((a, b) => b[1].cost - a[1].cost);
   if (models.length) {
     const modelBox = section("By model, this month");
@@ -147,11 +158,12 @@ function renderTotals(u) {
 async function loadStats() {
   $("statsRefresh").disabled = true;
   try {
-    const { usage, sessions: list } = await command({ type: "aiweb_stats" });
+    const { usage, sessions: list, machines = [] } = await command({ type: "aiweb_stats" });
     statsBody.replaceChildren();
+    renderMachines(machines);
     renderLimits(usage.limits, usage.now);
     renderBudget(usage);
-    renderSessions(list);
+    renderSessions(list, machines.length > 1);
     renderTotals(usage);
     $("statsUpdated").textContent = `Refreshed ${new Date(usage.now).toLocaleTimeString()}`;
   } catch (err) {
