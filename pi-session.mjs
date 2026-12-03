@@ -2,7 +2,7 @@
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { COMMAND_TIMEOUT_MS, PI_BRIDGE, fail, ok, opts } from "./config.mjs";
 import { listPiHistory } from "./history.mjs";
 import { execTool, spawnTool } from "./spawn-util.mjs";
@@ -12,6 +12,8 @@ import { execTool, spawnTool } from "./spawn-util.mjs";
 function piEnv(auth) {
   const env = { ...process.env };
   if (auth === "subscription") env.PI_CODING_AGENT_DIR = opts.subscriptionDir;
+  // The shell may default pi to the plan folder; API credits must still use pi's normal folder.
+  else if (env.PI_CODING_AGENT_DIR && resolve(env.PI_CODING_AGENT_DIR) === opts.subscriptionDir) delete env.PI_CODING_AGENT_DIR;
   return env;
 }
 
