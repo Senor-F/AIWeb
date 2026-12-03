@@ -20,6 +20,7 @@
       <button type="button" id="historyBtn" class="ghost wide">Past chats in this folder</button>
       <ul id="historyList" class="history-list"></ul>
     </div>
+    <button type="button" id="statsBtn" class="ghost wide">Usage &amp; stats</button>
     <button type="button" id="appMachine" class="ghost wide" hidden>Machine…</button>
     <button type="button" id="appSettings" class="ghost wide" hidden>Notifications…</button>
   </aside>
@@ -113,6 +114,20 @@
     </div>
   </div>
 
+  <div id="statsSheet" class="picker" hidden role="dialog" aria-modal="true" aria-labelledby="statsTitle">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h2 id="statsTitle">Usage &amp; stats</h2>
+        <div class="stats-actions">
+          <button type="button" id="statsRefresh" class="ghost small">Refresh</button>
+          <button type="button" id="statsClose" class="ghost">Close</button>
+        </div>
+      </div>
+      <div id="statsUpdated" class="muted-note"></div>
+      <div id="statsBody" class="stats-body"></div>
+    </div>
+  </div>
+
   <div id="viewer" class="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewerName">
     <div class="viewer-head">
       <div class="viewer-title">
@@ -161,6 +176,7 @@
   <script src="render.js"></script>
   <script src="sessions.js"></script>
   <script src="viewer.js"></script>
+  <script src="stats.js"></script>
   <script src="app.js"></script>
   <script src="drop.js"></script>
 </body>

@@ -140,3 +140,9 @@ export async function openFilesExcept(except) {
   }
   return files;
 }
+
+// Context and token figures of every running session, for the Stats page.
+export async function sessionStats() {
+  const list = [...sessions.values()].filter((s) => s.child);
+  return Promise.all(list.map(async (s) => ({ ...s.info(), ...(await s.stats().catch(() => ({}))) })));
+}

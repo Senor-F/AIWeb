@@ -37,6 +37,9 @@
 - `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, machine, past chats dialogs | dialog, confirm, prompt, picker, history
 - `native/aiweb_native/readable.py` | centred reading column (Clamp), text size zoom saved in native.ini | readable, clamp, column, width, zoom, text size, font
 - `native/aiweb_native/style.css` | native app styles | css, style, theme
+- `pi-usage.ts` | pi extension: logs each reply (tokens, cost, plan/API) and Claude plan limit headers for the Stats page; symlink into pi's extensions/ to count terminal pi | usage, tokens, cost, limits, ratelimit, budget
+- `usage-store.mjs` | usage log and plan limits on disk (<data dir>/aiweb/usage), totals per period/model/day, API credit budget | usage, stats, totals, budget, ledger
+- `claude-usage.mjs` | Claude Code session usage: per-turn log lines, context %, rate_limit_event to plan limits | claude, usage, context, limits
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
 - `public/index.html` | page markup, composer, script order | html, layout, attach button
 - `public/util.js` | shared helpers, safe markdown, tappable file paths | helpers, markdown, copy, escape, path link
@@ -46,6 +49,7 @@
 - `public/viewer.js` | file viewer (download, share, text/HTML/PDF/media), Files panel | viewer, open file, download, share, files panel
 - `public/app.js` | composer: send, steer, stop, new chat, model and thinking choice, images; start-up | send, composer, stop, images, start
 - `public/timestamps.js` | message times and date lines | time, date, stamp, day line
+- `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
 - `public/style.css` | styles, light/dark | css, theme, overlay
 - `public/icon.svg` | page icon | icon

@@ -17,7 +17,7 @@ public class MainActivity extends Activity {
     static final String EXTRA_SESSION = "session";
     // Closes the topmost open panel of the page (viewer, files, folder picker, sessions drawer); true if one was open.
     private static final String CLOSE_PANEL_JS =
-        "(function(){var ids=['viewerClose','filesClose','pickerClose'];"
+        "(function(){var ids=['viewerClose','statsClose','filesClose','pickerClose'];"
         + "for(var i=0;i<ids.length;i++){var b=document.getElementById(ids[i]);if(b&&b.offsetParent){b.click();return true;}}"
         + "var d=document.getElementById('drawer');"
         + "if(d&&d.classList.contains('open')){document.getElementById('drawerClose').click();return true;}"

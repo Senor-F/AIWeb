@@ -3,7 +3,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { COMMAND_TIMEOUT_MS, PI_BRIDGE, fail, ok, opts } from "./config.mjs";
+import { COMMAND_TIMEOUT_MS, PI_BRIDGE, PI_USAGE, fail, ok, opts } from "./config.mjs";
+import { USAGE_DIR } from "./usage-store.mjs";
 import { listPiHistory } from "./history.mjs";
 import { execTool, spawnTool } from "./spawn-util.mjs";
 
@@ -60,7 +61,8 @@ export class Session {
   start() {
     this.restartTimer = null;
     const env = { ...piEnv(this.auth), AIWEB_AGENT_URL: agentUrl(), AIWEB_AGENT_KEY: this.agentKey };
-    const child = spawnTool(opts.pi, ["--mode", "rpc", "-e", PI_BRIDGE, ...opts.piArgs], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
+    Object.assign(env, { AIWEB_USAGE_DIR: USAGE_DIR, AIWEB_BILLING: this.auth === "subscription" ? "plan" : "api" });
+    const child = spawnTool(opts.pi, ["--mode", "rpc", "-e", PI_BRIDGE, "-e", PI_USAGE, ...opts.piArgs], { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     this.child = child;
     this.buffer = Buffer.alloc(0);
     console.log(`[${this.id}] pi started (pid ${child.pid}, ${this.auth}) in ${this.cwd}`);
@@ -140,6 +142,14 @@ export class Session {
       this.pending.set(id, { done, timer });
       this.child.stdin.write(JSON.stringify({ ...command, id }) + "\n");
     });
+  }
+
+  // Context and token use of the open chat, for the Stats page. Pi answers even while busy.
+  async stats() {
+    const quick = (command) => Promise.race([this.send(command), new Promise((done) => setTimeout(() => done(fail("slow")), 5000))]);
+    const [stats, state] = await Promise.all([quick({ type: "get_session_stats" }), quick({ type: "get_state" })]);
+    const d = stats.data || {};
+    return { context: d.contextUsage || null, tokens: d.tokens || null, cost: d.cost ?? null, replies: d.assistantMessages ?? null, model: state.data?.model?.id || null };
   }
 
   // Orderly shutdown: close stdin, then SIGTERM if pi takes too long.

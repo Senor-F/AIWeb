@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PUBLIC_DIR = join(HERE, "public");
 export const PI_BRIDGE = join(HERE, "pi-bridge.ts");
+export const PI_USAGE = join(HERE, "pi-usage.ts");
 export const MAX_BODY_BYTES = 25 * 1024 * 1024; // room for a few pasted images
 export const COMMAND_TIMEOUT_MS = 120_000;
 export const HISTORY_LIMIT = 30;

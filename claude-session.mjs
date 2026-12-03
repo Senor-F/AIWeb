@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { ClaudeUsage } from "./claude-usage.mjs";
 import { spawnTool } from "./spawn-util.mjs";
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
@@ -114,6 +115,7 @@ export class ClaudeSession {
     this.messages = []; // pi-style transcript for get_messages
     this.current = null; // assistant message being streamed
     this.warnedLimit = false;
+    this.usage = new ClaudeUsage();
   }
 
   info() {
@@ -141,6 +143,7 @@ export class ClaudeSession {
     this.child = child;
     this.buffer = Buffer.alloc(0);
     this.current = null;
+    this.usage.reset();
     this.hooks.log(`[${this.id}] claude started (pid ${child.pid}) in ${this.cwd}${this.resumeId ? ` resuming ${this.resumeId}` : ""}`);
 
     child.stdout.on("data", (chunk) => {
@@ -249,6 +252,7 @@ export class ClaudeSession {
         }
         break;
       case "result":
+        this.usage.onResult(r, { sessionId: this.sessionId, model: this.model, cwd: this.cwd });
         if (r.is_error && r.subtype !== "error_during_execution") {
           this.emit({ type: "aiweb_notice", error: true, text: `Claude Code: ${r.result || r.subtype || "error"}` });
         }
@@ -257,6 +261,7 @@ export class ClaudeSession {
         break;
       case "rate_limit_event": {
         const info = r.rate_limit_info || {};
+        this.usage.onRateLimit(info);
         if (info.status && info.status !== "allowed" && !this.warnedLimit) {
           this.warnedLimit = true;
           const pct = info.utilization != null ? ` ${Math.round(info.utilization * 100)}% of the` : " near the";
@@ -296,6 +301,7 @@ export class ClaudeSession {
   // Complete blocks arrive one per line; collect them into the current message.
   onAssistant(r) {
     if (r.parent_tool_use_id) return;
+    this.usage.onAssistant(r.message?.usage);
     const blocks = (r.message?.content || []).map(toPiBlock).filter(Boolean);
     if (!this.current || this.current.id !== r.message?.id) {
       this.finishCurrent("stop");
@@ -378,6 +384,10 @@ export class ClaudeSession {
       default:
         return fail("Not available in Claude Code sessions");
     }
+  }
+
+  async stats() {
+    return this.usage.stats(this.model);
   }
 
   currentFile() {

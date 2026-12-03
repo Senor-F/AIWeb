@@ -22,19 +22,25 @@ import {
   refreshAuthStatus,
   runAgentRequest,
   sessionByAgentKey,
+  sessionStats,
   sessions,
   sessionsRecord,
 } from "./sessions.mjs";
 import { saveUpload } from "./uploads.mjs";
+import { setBudget, usageSummary } from "./usage-store.mjs";
 
 // ---------- HTTP ----------
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
-const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/app.js", "/timestamps.js", "/drop.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
+const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/app.js", "/timestamps.js", "/drop.js", "/stats.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
 
 async function runCommand(command) {
   if (!command || typeof command.type !== "string") return fail("Bad command");
   if (command.type === "aiweb_create_session") return createSession(command.path, command.auth, command.engine);
+  if (command.type === "aiweb_stats") return ok({ usage: usageSummary(), sessions: await sessionStats() });
+  if (command.type === "aiweb_set_budget") {
+    return setBudget(command.amount, command.since) ? ok(usageSummary()) : fail("Enter the credit amount in dollars");
+  }
   if (command.type === "aiweb_check_auth") {
     await refreshAuthStatus();
     return ok(authStatus);
