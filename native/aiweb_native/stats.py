@@ -181,7 +181,7 @@ class StatsWindow(Gtk.Window):
             ctx = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             c = s.get("context") or {}
             if c.get("percent") is not None:
-                ctx.append(label(f"{c['percent']}% of {tok(c.get('contextWindow'))}"))
+                ctx.append(label(f"{round(c['percent'])}% of {tok(c.get('contextWindow'))}"))
                 ctx.append(bar(c["percent"] / 100))
             else:
                 ctx.append(label(tok(c.get("tokens")) if c.get("tokens") else "–"))
