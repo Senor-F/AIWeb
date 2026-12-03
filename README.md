@@ -48,6 +48,7 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 - Sessions sidebar (F9) with state, rename and close; new session (Ctrl+Shift+N) with folder, agent and billing; folder bar moves a session.
 - Streaming replies with Markdown, thinking (start time, and how long it took when seen live), expandable tool lines (with **open** for files, in the desktop's default app), tool images (click for full size), time, cost and copy.
 - Reading column capped near 80-90 characters and centred; text size Ctrl+plus / Ctrl+minus / Ctrl+0 (also in the menu), remembered in `~/.config/aiweb/native.ini`.
+- Other machines (e.g. a Steam Deck by its ZeroTier IP): menu → **Machine**. Pick one to switch, **Add machine…** asks for a name, the address (`192.168.x.y:8787`) and that machine's token (or paste its full `#t=` link); **Edit this machine…** changes or removes it. Saved privately in `~/.config/aiweb/machines.json`, the last one shown opens next time. On another machine, folders are typed instead of picked and files the agent names open there only.
 - Enter sends, Shift+Enter new line; Steer, Send now and Stop while busy; new chat (Ctrl+N), past chats, model, thinking and billing.
 - Images attach to the message; other files upload to the session folder and their path is added. Attach button, drag and drop, or Ctrl+V.
 - Agent questions (confirm, choice, text) open as dialogs.
@@ -57,9 +58,10 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 
 `android/` is a small Android app (Android 8 or newer): the AIWeb page in a full-screen WebView. The agents still run on the server; the phone reaches it over the network, e.g. ZeroTier or the LAN.
 
-- First start asks for the server address (pre-filled at build time from `AIWEB_HOST`/`AIWEB_PORT`); the page then asks for the token once and remembers it. Pasting the full `#t=` link does both.
+- First start asks for a machine name and its address (pre-filled at build time from `AIWEB_HOST`/`AIWEB_PORT`); the page then asks for that machine's token once and remembers it. Pasting the full `#t=` link does both.
+- Several machines (e.g. a desktop and a Steam Deck, each by ZeroTier IP): Sessions drawer → **Machine: …**. Tap one to switch, **Add machine** for another, hold one to edit or remove it. Each keeps its own token; notifications follow the machine shown.
 - Attach opens the phone's file picker; **Download** in the viewer saves to Downloads with a notification. Back closes the open panel, otherwise sends the app to the background.
-- Server unreachable: a screen with **Retry** and **Change address**.
+- Server unreachable: a screen with **Retry** and **Other machine…**.
 - Notifications: Sessions drawer → **Notifications…**. While on, a background service keeps its own event stream (with a small "Watching" notification and a Stop button) and notifies when a session finishes a reply, gets a message from another session, or asks a question; each kind can be turned off. Silent while the app is on screen; tapping a notification opens that session. If they stop after a while, allow AIWeb to run without battery limits.
 - Build: `android/build.sh` (JDK 17+, Android SDK platform 34 and build-tools 34 in `ANDROID_HOME` or `~/Android/sdk`; no Gradle). Output `android/build/AIWeb.apk`, signed with `~/.config/aiweb/android.keystore`, made on first build. Keep that key: updates install only over an app signed with it.
 - Ready-made: `android/AIWeb.apk` (no default address; you type it on first start).

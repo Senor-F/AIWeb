@@ -176,7 +176,8 @@ class Actions:
 
         def show(status):
             self.auth_status = status or self.auth_status
-            dialogs.new_session(self, start, self.auth_status, self.last_auth, create)
+            remote = self.client.s.name if self.client.s.remote else None
+            dialogs.new_session(self, start, self.auth_status, self.last_auth, create, remote)
 
         self.client.send({"type": "aiweb_check_auth"}, show, lambda _m: show(None))
 
@@ -201,13 +202,18 @@ class Actions:
         if not s:
             return
 
+        def move(path):
+            if path and path.strip():
+                self.client.send({"type": "aiweb_set_cwd", "path": path.strip()}, lambda _r: self.activate(self.active), self.error)
+
         def picked(dialog, result):
             try:
-                path = dialog.select_folder_finish(result).get_path()
+                move(dialog.select_folder_finish(result).get_path())
             except GLib.Error:
                 return  # cancelled
-            self.client.send({"type": "aiweb_set_cwd", "path": path}, lambda _r: self.activate(self.active), self.error)
 
+        if self.client.s.remote:  # its folders are not on this computer
+            return dialogs.ask_text(self, f"Move session to folder on {self.client.s.name}", s["cwd"], move)
         Gtk.FileDialog(title="Move session to folder", initial_folder=Gio.File.new_for_path(s["cwd"])).select_folder(self, None, picked)
 
     def set_billing(self, auth):

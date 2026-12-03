@@ -5,6 +5,7 @@ import time
 
 from gi.repository import Gdk, Gio, Gtk
 
+from . import machines
 from .widgets import label
 
 AUTH_LABEL = {"api": "API credits", "subscription": "Claude plan"}
@@ -100,8 +101,8 @@ def choose(parent, title, options, done):
     win.present()
 
 
-def new_session(parent, start_dir, auth_status, last_auth, done):
-    """Pick folder, agent and billing; done(path, engine, auth)."""
+def new_session(parent, start_dir, auth_status, last_auth, done, remote=None):
+    """Pick folder, agent and billing; done(path, engine, auth). remote: machine name, the folder is typed."""
     win, box = _window(parent, "New session", 460)
     folder = [start_dir]
     folder_btn = Gtk.Button(label=start_dir)
@@ -116,7 +117,14 @@ def new_session(parent, start_dir, auth_status, last_auth, done):
         folder[0] = f.get_path()
         folder_btn.set_label(folder[0])
 
+    def typed(path):
+        if path and path.strip():
+            folder[0] = path.strip()
+            folder_btn.set_label(folder[0])
+
     def pick(_b):
+        if remote:
+            return ask_text(win, f"Folder on {remote}", folder[0], typed)
         dialog = Gtk.FileDialog(title="Session folder", initial_folder=Gio.File.new_for_path(folder[0]))
         dialog.select_folder(win, None, picked)
 
@@ -138,6 +146,40 @@ def new_session(parent, start_dir, auth_status, last_auth, done):
         done(folder[0], "pi" if engines.get_selected() == 0 else "claude", auths[billing.get_selected()])
 
     _buttons(box, ("Cancel", win.close, False), ("Start", start, True))
+    win.present()
+
+
+def machine(parent, old, done):
+    """Name, address and token of another machine; done(dict), done("remove") or done(None)."""
+    win, box = _window(parent, "Edit machine" if old else "Add machine", 460)
+    box.append(label("A name, and the address AIWeb listens on there, e.g. that machine's ZeroTier IP and port "
+                     "(192.168.x.y:8787). Pasting its full #t= link fills in the token too.", selectable=False))
+    fields = {}
+    for key, title, value in (("name", "Name", (old or {}).get("name", "")), ("url", "Address", (old or {}).get("url", "")),
+                              ("token", "Token (AIWEB_TOKEN in that machine's ~/.config/aiweb/env)", (old or {}).get("token", ""))):
+        box.append(label(title, ["section"], selectable=False))
+        fields[key] = Gtk.Entry(text=value, activates_default=True, visibility=key != "token")
+        box.append(fields[key])
+    note = label("", ["system", "error"], selectable=False)
+    box.append(note)
+    answered = []
+
+    def answer(value):
+        answered.append(value)
+        win.close()
+        done(value)
+
+    def save():
+        parsed = machines.parse(fields["url"].get_text(), fields["token"].get_text())
+        if not parsed or not parsed[1]:
+            return note.set_text("Needs an address and a token.")
+        url, token = parsed
+        answer({"name": fields["name"].get_text().strip() or url.split("://", 1)[1], "url": url, "token": token})
+
+    _on_close(win, answered, done, None)
+    specs = [("Remove", lambda: answer("remove"), False)] if old else []
+    row = _buttons(box, *specs, ("Cancel", lambda: answer(None), False), ("Connect", save, True))
+    win.set_default_widget(row.get_last_child())
     win.present()
 
 

@@ -14,6 +14,7 @@ class ChatView(Gtk.ScrolledWindow):
         self.box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, css_classes=["chat"])
         self.set_child(Gtk.Viewport(child=Clamp(self.box), scroll_to_focus=False))
         self.cwd = ""
+        self.local = True  # files named in the chat are on this computer
         self.tools = {}  # toolCallId -> ToolRow
         self.stream = None  # {"node": Box, "blocks": {index: (kind, widget, text)}}
         self._stick = True

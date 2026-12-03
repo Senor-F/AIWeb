@@ -25,6 +25,8 @@ class Settings:
     token: str
     host: str
     port: int
+    name: str = "This computer"
+    remote: bool = False  # another machine: never start a server, files are not on this computer
 
     @property
     def base(self):

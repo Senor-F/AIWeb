@@ -41,11 +41,19 @@ final class NotifySettings {
     }
 
     static String token(Context c) {
-        return prefs(c).getString(KEY_TOKEN, null);
+        String key = tokenKey(c);
+        return key == null ? null : prefs(c).getString(key, null);
     }
 
+    // Each machine has its own token, saved under its address.
     static void saveToken(Context c, String token) {
-        if (token != null && !token.isEmpty()) prefs(c).edit().putString(KEY_TOKEN, token).apply();
+        String key = tokenKey(c);
+        if (key != null && token != null && !token.isEmpty()) prefs(c).edit().putString(key, token).apply();
+    }
+
+    private static String tokenKey(Context c) {
+        String address = address(c);
+        return address == null ? null : KEY_TOKEN + ":" + Address.origin(address).toLowerCase(java.util.Locale.ROOT);
     }
 
     static void show(MainActivity a) {

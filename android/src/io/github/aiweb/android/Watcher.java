@@ -126,7 +126,7 @@ public class Watcher extends Service {
             c.setRequestProperty("Accept", "text/event-stream");
             if (c.getResponseCode() == 401) throw new BadToken();
             if (c.getResponseCode() != 200) throw new java.io.IOException("HTTP " + c.getResponseCode());
-            update(getString(R.string.watch_connected, Uri.parse(address).getHost()));
+            update(getString(R.string.watch_connected, Machines.nameFor(this, address)));
             try (BufferedReader in = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
                 String line;
                 while (running && (line = in.readLine()) != null) {

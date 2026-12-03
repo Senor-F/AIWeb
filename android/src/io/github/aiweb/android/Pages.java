@@ -102,8 +102,7 @@ final class Pages {
     }
 
     private boolean isServer(Uri u) {
-        String saved = Address.get(act);
-        return saved != null && Address.origin(saved).equalsIgnoreCase(u.getScheme() + "://" + u.getEncodedAuthority());
+        return Address.sameServer(Address.get(act), u.toString());
     }
 
     private void openOutside(Uri u) {
@@ -122,15 +121,15 @@ final class Pages {
         box.setGravity(Gravity.CENTER);
         box.setPadding(pad, pad, pad, pad);
         TextView msg = new TextView(act);
-        msg.setText(act.getString(R.string.unreachable, saved, reason));
+        msg.setText(act.getString(R.string.unreachable, Machines.nameFor(act, saved) + " (" + Address.origin(saved) + ")", reason));
         msg.setTextSize(17);
         msg.setGravity(Gravity.CENTER);
         Button retry = new Button(act);
         retry.setText(R.string.retry);
         retry.setOnClickListener(v -> act.load(Address.get(act)));
         Button change = new Button(act);
-        change.setText(R.string.change_address);
-        change.setOnClickListener(v -> Address.ask(act, null, act::load));
+        change.setText(R.string.other_machine);
+        change.setOnClickListener(v -> Machines.show(act));
         box.addView(msg);
         box.addView(retry);
         box.addView(change);

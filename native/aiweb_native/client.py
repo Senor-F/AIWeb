@@ -35,7 +35,8 @@ class Client:
                 return json.loads(res.read() or b"{}")
         except urllib.error.HTTPError as err:
             if err.code == 401:
-                raise CommandError("Bad token: check AIWEB_TOKEN in ~/.config/aiweb/env") from None
+                where = "the machine's token (menu → Edit this machine…)" if self.s.remote else "AIWEB_TOKEN in ~/.config/aiweb/env"
+                raise CommandError(f"Bad token: check {where}") from None
             try:
                 data = json.loads(err.read() or b"{}")
             except ValueError:
@@ -89,16 +90,25 @@ class Client:
     def close(self):
         self._stop.set()
 
+    def switch(self, settings):
+        """Another machine: the old stream stops and its late events are dropped."""
+        self._stop.set()
+        self._stop = threading.Event()
+        self.s, self.active = settings, None
+
     def _listen(self, on_event, on_state):
         url = f"{self.s.base}/events?t={urllib.parse.quote(self.s.token)}"
-        while not self._stop.is_set():
+        stop = self._stop
+        on_event = _unless(stop, on_event)
+        on_state = _unless(stop, on_state)
+        while not stop.is_set():
             try:
                 # The server pings every 25 s, so a silent minute means the link is gone.
                 with urllib.request.urlopen(url, timeout=60) as res:
                     GLib.idle_add(on_state, True)
                     data = []
                     for raw in res:
-                        if self._stop.is_set():
+                        if stop.is_set():
                             return
                         line = raw.decode("utf-8").rstrip("\r\n")
                         if line.startswith("data:"):
@@ -108,6 +118,11 @@ class Client:
                             data = []
             except (OSError, ValueError):
                 pass
-            if not self._stop.is_set():
+            if not stop.is_set():
                 GLib.idle_add(on_state, False)
                 time.sleep(2)
+
+
+def _unless(stop, callback):
+    """callback, skipped once `stop` is set (a main-loop call queued before a machine switch)."""
+    return lambda *args: None if stop.is_set() else callback(*args)

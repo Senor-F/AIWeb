@@ -22,6 +22,8 @@
 - `native/aiweb-native` | native GTK 4 app launcher (no browser); `--cwd DIR` | native, gtk, desktop, launcher
 - `native/install-linux.sh` | app menu entry and icon for the native app (--remove) | install, desktop entry, menu, native
 - `native/aiweb_native/app.py` | Gtk.Application: settings, reuse or start the server, stop it on quit | app, start, shutdown, server
+- `native/aiweb_native/machines.py` | saved other machines (name, ZeroTier/LAN address, token) in machines.json, address parsing | machine, selector, zerotier, remote, token
+- `native/aiweb_native/machine_actions.py` | Machine menu section, switching machines, add/edit/remove | machine, switch, menu, remote
 - `native/aiweb_native/settings.py` | env file (token, host, port), server probe, private server start | settings, token, env, probe
 - `native/aiweb_native/client.py` | HTTP commands, uploads, event stream thread, main-loop callbacks | client, command, events, sse, upload
 - `native/aiweb_native/window.py` | main window: header, model/thinking menus, session loading | window, header, model, thinking, activate
@@ -32,7 +34,7 @@
 - `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code, table
 - `native/aiweb_native/composer.py` | message box, attachments, paste, drop, Send/Steer/Stop buttons | composer, input, paste, drop, attach
 - `native/aiweb_native/sidebar.py` | sessions list with rename/close | sidebar, sessions, list
-- `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, past chats dialogs | dialog, confirm, prompt, picker, history
+- `native/aiweb_native/dialogs.py` | confirm, text, choice, new session, machine, past chats dialogs | dialog, confirm, prompt, picker, history
 - `native/aiweb_native/readable.py` | centred reading column (Clamp), text size zoom saved in native.ini | readable, clamp, column, width, zoom, text size, font
 - `native/aiweb_native/style.css` | native app styles | css, style, theme
 - `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
@@ -52,10 +54,11 @@
 - `android/AndroidManifest.xml` | Android package, permissions, activity | android, manifest, permission
 - `android/res/values/strings.xml` | Android app texts | android, strings, text
 - `android/res/xml/network_security.xml` | allows plain http (private network) | android, cleartext, http
-- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels, window.AIWebApp bridge, notification tap | android, webview, back, activity, bridge
-- `android/src/io/github/aiweb/android/Address.java` | saved server address and the address dialog | android, address, url, settings
-- `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Change address), file picker | android, offline, error, file chooser, attach
-- `android/src/io/github/aiweb/android/NotifySettings.java` | notification settings dialog and prefs, permission, token copy for the watcher | android, notifications, settings, token
+- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels, window.AIWebApp bridge (settings, machine picker), notification tap | android, webview, back, activity, bridge
+- `android/src/io/github/aiweb/android/Address.java` | current machine's address, cleaning and comparing addresses | android, address, url, origin
+- `android/src/io/github/aiweb/android/Machines.java` | saved machines (name + ZeroTier/LAN address), picker, add/edit/remove dialog, switching | android, machine, selector, zerotier, switch, address
+- `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Other machine), file picker | android, offline, error, file chooser, attach
+- `android/src/io/github/aiweb/android/NotifySettings.java` | notification settings dialog and prefs, permission, per-machine token copy for the watcher | android, notifications, settings, token
 - `android/src/io/github/aiweb/android/Watcher.java` | foreground service: own event stream, reconnects, "Watching" notification, tap opens a session | android, notifications, service, sse, background
 - `android/src/io/github/aiweb/android/Alerts.java` | events to notifications: finished reply, message from another session, question | android, notifications, reply, message, question
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download

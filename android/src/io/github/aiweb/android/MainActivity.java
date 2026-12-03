@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (state != null && web.restoreState(state) != null) return;
         String url = Address.get(this);
-        if (url == null) Address.ask(this, null, this::load);
+        if (url == null) Machines.edit(this, -1);
         else load(url);
     }
 
@@ -101,6 +101,17 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openSettings() {
             act.runOnUiThread(() -> NotifySettings.show(act));
+        }
+
+        @JavascriptInterface
+        public void openMachines() {
+            act.runOnUiThread(() -> Machines.show(act));
+        }
+
+        @JavascriptInterface
+        public String machineName() {
+            String url = Address.get(act);
+            return url == null ? "" : Machines.nameFor(act, url);
         }
     }
 

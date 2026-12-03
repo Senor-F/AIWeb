@@ -10,7 +10,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import settings  # noqa: E402
+from . import machines, settings  # noqa: E402
 from .client import Client  # noqa: E402
 from .window import MainWindow  # noqa: E402
 
@@ -35,29 +35,46 @@ class App(Gtk.Application):
     def do_activate(self):
         if self.get_active_window():
             return self.get_active_window().present()  # a second launch raises the window
-        s = settings.load_settings()
-        self.client = Client(s)
+        self.client = Client(self.machine_settings(machines.load()["current"]))
         win = MainWindow(self, self.client, self.start_dir)
         win.present()
+        self.connect_machine(win)
 
-        def connect():
+    @staticmethod
+    def machine_settings(name):
+        """Settings for a saved machine by name; this computer for None or an unknown name."""
+        m = machines.find(machines.load(), name) if name else None
+        return machines.settings_for(m) if m else settings.load_settings()
+
+    def connect_machine(self, win):
+        """Reach the client's machine; on this computer start a private server if none runs."""
+        s = self.client.s
+
+        def work():
             state = settings.probe(s)
+            if s.remote and state != "ok":
+                raise RuntimeError({
+                    "token": f"{s.name} did not accept the token: menu → Edit this machine…",
+                    "other": f"{s.base} on {s.name} is not AIWeb: check the address",
+                }.get(state, f"Can't reach {s.name} at {s.base}. Is ZeroTier (or the network) on, and is AIWeb running there?"))
             if state == "token":
                 raise RuntimeError(f"An AIWeb server on port {s.port} uses another token; set AIWEB_TOKEN in {settings.ENV_FILE}")
             if state == "other":
                 raise RuntimeError(f"Port {s.port} is used by something else; set AIWEB_PORT in {settings.ENV_FILE}")
-            if state == "down":
+            if state == "down" and not self.server:
                 self.server = settings.start_server(s, self.start_dir)
 
         def ready(_r):
-            self.client.listen(win.on_event, win.on_connection)
+            if self.client.s is s:
+                self.client.listen(win.on_event, win.on_connection)
 
         def failed(message):
-            win.set_status("down", "Not connected")
-            win.error(message)
+            if self.client.s is s:
+                win.set_status("down", "Not connected")
+                win.error(message)
 
-        win.set_status("down", "Connecting…")
-        self.client.run(connect, ready, failed)
+        win.set_status("down", f"Connecting to {s.name}…" if s.remote else "Connecting…")
+        self.client.run(work, ready, failed)
 
     def do_shutdown(self):
         if self.client:

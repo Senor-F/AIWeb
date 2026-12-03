@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="address_title">AIWeb server address</string>
+    <string name="machines_title">Machine (hold one to edit)</string>
+    <string name="machine_add">Add machine</string>
+    <string name="machine_edit">Edit machine</string>
+    <string name="machine_remove">Remove</string>
+    <string name="machine_name_hint">Name, e.g. Desktop or Steam Deck</string>
     <string name="address_hint">http://host:8787/</string>
-    <string name="address_help">The address AIWeb listens on, e.g. the server\'s ZeroTier address and port. The page asks for the token once.</string>
+    <string name="address_help">A name, and the address AIWeb listens on there, e.g. that machine\'s ZeroTier IP and port. The page asks for each machine\'s token once.</string>
     <string name="connect">Connect</string>
     <string name="retry">Retry</string>
-    <string name="change_address">Change address</string>
+    <string name="other_machine">Other machine…</string>
     <string name="unreachable">Can\'t reach AIWeb at %1$s.\n\nIs ZeroTier (or the network) on, and is AIWeb running?\n\n%2$s</string>
     <string name="downloading">Downloading %1$s</string>
     <string name="download_failed">Download failed: %1$s</string>

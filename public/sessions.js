@@ -139,8 +139,16 @@ $("sessionsBtn").addEventListener("click", openDrawer);
 $("drawerClose").addEventListener("click", closeDrawer);
 scrim.addEventListener("click", closeDrawer);
 
-// Android app only: its notification settings (window.AIWebApp comes from the app's WebView).
+// Android app only: machine picker and notification settings (window.AIWebApp comes from the app's WebView).
 if (window.AIWebApp) {
+  if (window.AIWebApp.openMachines) { // older app builds lack the picker
+    $("appMachine").hidden = false;
+    $("appMachine").textContent = `Machine: ${window.AIWebApp.machineName()}…`;
+  }
+  $("appMachine").addEventListener("click", () => {
+    closeDrawer();
+    window.AIWebApp.openMachines();
+  });
   $("appSettings").hidden = false;
   $("appSettings").addEventListener("click", () => {
     closeDrawer();

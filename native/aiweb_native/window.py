@@ -10,13 +10,14 @@ from .chat import ChatView
 from .readable import Clamp, TextSize
 from .composer import Composer
 from .events import Events
+from .machine_actions import MachineActions
 from .sidebar import Sidebar, session_label, short_path
 from .widgets import label
 
 AUTH_LABEL = dialogs.AUTH_LABEL
 
 
-class MainWindow(Gtk.ApplicationWindow, Actions, Events):
+class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
     def __init__(self, app, client, start_dir):
         super().__init__(application=app, title="AIWeb", default_width=1100, default_height=820)
         self.client, self.start_dir = client, start_dir
@@ -40,6 +41,8 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
         self.set_child(self.split)
         self.set_focus(self.composer.view)  # start typing at once; no message gets selected
         self.install_actions()
+        self.install_machine_actions()
+        self.chat.local = not client.s.remote
         self.set_status("down", "Connecting…")
 
     # ---------- header ----------
@@ -61,6 +64,8 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
             titles.append(w)
         bar.set_title_widget(titles)
         menu = Gio.Menu()
+        self.machine_menu = Gio.Menu()
+        menu.append_section("Machine", self.machine_menu)
         chat = Gio.Menu()
         chat.append("New chat", "win.new-chat")
         chat.append("Past chats…", "win.past-chats")
@@ -189,15 +194,16 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
         s = self.session()
         for w in (self.folder_btn, self.composer, self.model_dd, self.thinking):
             w.set_visible(bool(s) and (w not in (self.model_dd, self.thinking) or w.get_model().get_n_items() > 1))
+        where = f" · {self.client.s.name}" if self.client.s.remote else ""
         if not s:
-            self.title_lbl.set_text("AIWeb")
-            self.set_title("AIWeb")
+            self.title_lbl.set_text(f"AIWeb{where}")
+            self.set_title(f"AIWeb{where}")
             self.set_status("down", "No session running")
             return
         self.chat.cwd = s.get("cwd", "")
         self.folder_btn.set_label(f"📁 {short_path(s.get('cwd', ''), 60)}")
-        self.title_lbl.set_text(session_label(s))
-        self.set_title(f"{session_label(s)} · AIWeb")
+        self.title_lbl.set_text(f"{session_label(s)}{where}")
+        self.set_title(f"{session_label(s)}{where} · AIWeb")
         self.describe_model()
         if s.get("busy") != self.busy:
             self.set_busy(bool(s.get("busy")))
@@ -235,6 +241,8 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events):
 
     def open_folder(self):
         s = self.session()
+        if self.client.s.remote:
+            return self.error(f"This session's folder is on {self.client.s.name}, not on this computer")
         if s and os.path.isdir(s["cwd"]):
             Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(s["cwd"]).get_uri(), None)
 

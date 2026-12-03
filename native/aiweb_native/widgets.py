@@ -221,5 +221,7 @@ class ToolRow(Gtk.Box):
 
     def _open(self, _btn):
         path = self.args.get("path") or self.args.get("file_path")
-        if not open_path(path, self.view.cwd):
+        if not self.view.local:
+            self.view.system(f"{path} is on the other machine, not on this computer", True)
+        elif not open_path(path, self.view.cwd):
             self.view.system(f"Cannot open {path}: not found on this computer", True)
