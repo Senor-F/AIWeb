@@ -48,7 +48,9 @@
 - `public/connection.js` | token, server commands, event stream, state, model list, history load | token, connect, command, events, model, cwd
 - `public/render.js` | chat rendering, tool lines and images, streaming, event handling, UI requests | render, stream, tool, handleEvent, message
 - `public/sessions.js` | folder picker, sessions drawer, rename/close, past chats, billing choice | picker, folder, session, drawer, history, billing, auth
-- `public/viewer.js` | file viewer (download, share, text/HTML/PDF/media), Files panel | viewer, open file, download, share, files panel
+- `public/filetree.js` | wide-screen file tree side panel (lazy folders, F8, refresh, add path) | file tree, files panel, sidebar, F8
+- `public/filetree.css` | styles for the file tree panel | file tree, files-panel, tree
+- `public/viewer.js` | file viewer (download, share, text/HTML/PDF/media), Files sheet (hooks fileTreeToggle) | viewer, open file, download, share, files sheet
 - `public/app.js` | composer: send, steer, stop, new chat, model and thinking choice, images; start-up | send, composer, stop, images, start
 - `public/timestamps.js` | message times and date lines | time, date, stamp, day line
 - `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
