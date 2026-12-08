@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
 
     WebView web;
     Pages pages;
+    Voice voice;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -37,6 +38,7 @@ public class MainActivity extends Activity {
         s.setMediaPlaybackRequiresUserGesture(true);
         CookieManager.getInstance().setAcceptCookie(true);
         pages = new Pages(this);
+        voice = new Voice(this);
         web.setWebViewClient(pages.client());
         web.setWebChromeClient(pages.chrome());
         web.setDownloadListener(new Downloads(this));
@@ -113,6 +115,27 @@ public class MainActivity extends Activity {
             String url = Address.get(act);
             return url == null ? "" : Machines.nameFor(act, url);
         }
+
+        @JavascriptInterface
+        public void startVoice() {
+            act.runOnUiThread(act.voice::start);
+        }
+
+        @JavascriptInterface
+        public void stopVoice() {
+            act.runOnUiThread(act.voice::stop);
+        }
+
+        // replace: true for the first chunk of a reply (drops what was queued), false for the following ones.
+        @JavascriptInterface
+        public void speak(String text, boolean replace) {
+            act.runOnUiThread(() -> act.voice.speak(text, replace));
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            act.runOnUiThread(act.voice::stopSpeaking);
+        }
     }
 
     @Override
@@ -127,6 +150,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == Voice.ASK_MIC) voice.onPermission(results);
+    }
+
+    @Override
     public void onBackPressed() {
         if (web.getParent() == null) { moveTaskToBack(true); return; }
         web.evaluateJavascript(CLOSE_PANEL_JS, closed -> {
@@ -138,6 +167,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (voice != null) voice.destroy();
         web.destroy();
         super.onDestroy();
     }

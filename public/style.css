@@ -339,3 +339,8 @@ details.thinking .body { font-family: inherit; font-style: italic; color: var(--
 .mention-pop li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
 .mention-pop li.on { background: var(--accent); color: var(--accent-ink); }
 .msg.system.link { cursor: pointer; text-decoration: underline; }
+
+/* voice: mic button in the composer, read-aloud button on replies */
+.mic { width: 42px; height: 42px; padding: 0; border-radius: 12px; font-size: 1.1rem; }
+.mic.rec { background: var(--danger); color: #fff; border-color: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
+.speak.on { border-color: var(--accent); }

@@ -63,6 +63,7 @@
 - `public/timestamps.js` | message times and date lines | time, date, stamp, day line
 - `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
+- `public/voice.js` | read-aloud button on replies (app TextToSpeech or speechSynthesis, markdown to plain text, chunks), mic button when the Android bridge has startVoice | voice, speak, tts, mic, dictate, read aloud
 - `public/mention.js` | @-mention: parse "@name text" and send it to that session (aiweb_mention), autocomplete popup | mention, @, autocomplete, to another session
 - `public/style.css` | styles, light/dark | css, theme, overlay
 - `public/icon.svg` | page icon | icon
@@ -70,13 +71,14 @@
 - `android/build.sh` | builds android/build/AIWeb.apk without Gradle (aapt2, javac, d8, apksigner); default address from env file; makes the signing key | android, apk, build, sign, keystore
 - `android/termux/setup.sh` | AIWeb on the phone: installs Node, pi and AIWeb in Termux, plan/API config folders, token, peers, starts the server | termux, phone, android, pi, install, setup
 - `android/termux/aiweb.sh` | Termux server control: aiweb start/stop/status/log/address (127.0.0.1 only, wake lock) | termux, start, stop, address, token
-- `android/AndroidManifest.xml` | Android package, permissions, activity | android, manifest, permission
+- `android/AndroidManifest.xml` | Android package, permissions (incl. RECORD_AUDIO), speech queries, activity | android, manifest, permission
 - `android/res/values/strings.xml` | Android app texts | android, strings, text
 - `android/res/xml/network_security.xml` | allows plain http (private network) | android, cleartext, http
-- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels, window.AIWebApp bridge (settings, machine picker), notification tap | android, webview, back, activity, bridge
+- `android/src/io/github/aiweb/android/MainActivity.java` | WebView set-up, back button closes page panels, window.AIWebApp bridge (settings, machine picker, voice), mic permission result, notification tap | android, webview, back, activity, bridge
 - `android/src/io/github/aiweb/android/Address.java` | current machine's address, cleaning and comparing addresses | android, address, url, origin
 - `android/src/io/github/aiweb/android/Machines.java` | saved machines (name + Tailscale/LAN address), picker, add/edit/remove dialog, switching | android, machine, selector, zerotier, switch, address
 - `android/src/io/github/aiweb/android/Pages.java` | links, offline screen (Retry / Other machine), file picker | android, offline, error, file chooser, attach
+- `android/src/io/github/aiweb/android/Voice.java` | SpeechRecognizer (mic, events to window.aiwebVoice) and TextToSpeech for the page, RECORD_AUDIO request | voice, speech, tts, microphone
 - `android/src/io/github/aiweb/android/NotifySettings.java` | notification settings dialog and prefs, permission, per-machine token copy for the watcher | android, notifications, settings, token
 - `android/src/io/github/aiweb/android/Watcher.java` | foreground service: own event stream, reconnects, "Watching" notification, tap opens a session | android, notifications, service, sse, background
 - `android/src/io/github/aiweb/android/Alerts.java` | events to notifications: finished reply, message from another session, question | android, notifications, reply, message, question
