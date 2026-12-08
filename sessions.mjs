@@ -4,7 +4,7 @@
 import { ClaudeSession } from "./claude-session.mjs";
 import { AUTH_MODES, ENGINES, fail, ok, opts } from "./config.mjs";
 import { folderInRoot } from "./files.mjs";
-import { applySticky, assignSlot } from "./names.mjs";
+import { applySticky, assignSlot, rememberChat, stoppedNames } from "./names.mjs";
 import { Session, checkAuth } from "./pi-session.mjs";
 import { onSessionGone, onTurnEnded } from "./receipts.mjs";
 
@@ -39,8 +39,14 @@ export function beginShutdown() {
   return true;
 }
 
+// Sticky-named sessions that are not open and whose folder is still usable: wakeable by name.
+export function stoppedSessions() {
+  return stoppedNames(sessions.values()).filter((e) => folderInRoot(e.cwd));
+}
+
 export function sessionsRecord() {
-  return { type: "aiweb_sessions", sessions: [...sessions.values()].map((s) => s.info()), max: opts.max, auth: authStatus };
+  const stopped = stoppedSessions().map(({ name, cwd, engine }) => ({ name, cwd, engine }));
+  return { type: "aiweb_sessions", sessions: [...sessions.values()].map((s) => s.info()), stopped, max: opts.max, auth: authStatus };
 }
 export function publishSessions() {
   broadcast(sessionsRecord());
@@ -51,7 +57,10 @@ const hooks = {
   publish: () => publishSessions(),
   isShuttingDown: () => shuttingDown,
   log: (text) => console.log(text),
-  turnEnded: (session, info) => onTurnEnded(session, info),
+  turnEnded: (session, info) => {
+    onTurnEnded(session, info);
+    rememberChat(session);
+  },
   gone: (session, why) => {
     if (!shuttingDown) onSessionGone(session, why);
   },
@@ -70,13 +79,14 @@ export function addSession(session) {
   applySticky(session);
 }
 
-export function createSession(path, auth = opts.auth, engine = opts.engine) {
+export function createSession(path, auth = opts.auth, engine = opts.engine, slot = undefined) {
   if (sessions.size >= opts.max) return fail(`At most ${opts.max} sessions can run at once. Close one first.`);
   if (!ENGINES.includes(engine)) return fail("Unknown agent");
   if (engine === "pi" && !AUTH_MODES.includes(auth)) return fail("Unknown billing mode");
   const dir = folderInRoot(path);
   if (!dir) return fail("Folder not found or outside the allowed area");
   const session = newSession(dir, engine, auth);
+  session.wantSlot = slot;
   addSession(session);
   return ok(session.info());
 }
@@ -84,6 +94,7 @@ export function createSession(path, auth = opts.auth, engine = opts.engine) {
 export async function closeSession(id) {
   const session = sessions.get(id);
   if (!session) return fail("No such session");
+  await rememberChat(session);
   session.closing = true;
   sessions.delete(id);
   onSessionGone(session, "closed");

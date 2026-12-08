@@ -7,8 +7,9 @@
 - `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
 - `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
-- `names.mjs` | sticky session names per folder and slot (names.json), re-applied after new chat, resume, restart | name, rename, sticky, slot, names.json
+- `names.mjs` | sticky session names per folder and slot (names.json: name, engine, auth, last chat), re-applied after new chat, resume, restart; stopped names | name, rename, sticky, slot, names.json, chat, stopped
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
+- `wake.mjs` | wakes a stopped session (exited process, or closed but named) before a message is delivered | wake, stopped, resume, restart, mention
 - `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions; mentionAction for the user's @-mention | agent, message, send, list, inspect, spawn, key, rate limit, mention
 - `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end
 - `agent-tools.mjs` | shared aiweb_* tool definitions (descriptions, schemas, request bodies, result text) for pi and Claude Code | tools, aiweb_send, inspect, spawn, etiquette

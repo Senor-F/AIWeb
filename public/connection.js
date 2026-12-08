@@ -9,6 +9,7 @@ let model = null;
 let pendingImages = [];
 let cwd = "";
 let sessions = [];
+let stoppedNames = []; // named sessions that are not open: [{ name, cwd, engine }], for the @-mention list
 let maxSessions = 6;
 let activeId = store.get("aiweb-active");
 let loadedId = null; // session whose chat is on screen

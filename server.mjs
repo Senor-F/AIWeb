@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, extname, join } from "node:path";
 import { ALLOWED_COMMANDS, AUTH_MODES, PUBLIC_DIR, fail, ok, opts, token } from "./config.mjs";
-import { applySticky, assignSlot, rememberName } from "./names.mjs";
+import { applySticky, assignSlot, rememberChat, rememberName } from "./names.mjs";
 import { addDownload, fileInRoot, folderInRoot, listFiles, listFolders, sendDownload, sendFile } from "./files.mjs";
 import { mentionAction, runAgentRequest, sessionByAgentKey } from "./agent-api.mjs";
 import { hostOk, readBody, readRawBody, send, tokenOk } from "./http-util.mjs";
@@ -228,6 +228,7 @@ async function shutdown() {
   for (const res of clients) res.end();
   server.close();
   setTimeout(() => process.exit(0), 10_000).unref();
+  await Promise.all([...sessions.values()].map((s) => rememberChat(s)));
   await Promise.all([...sessions.values()].map((s) => s.stop()));
   process.exit(0);
 }

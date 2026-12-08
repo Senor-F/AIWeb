@@ -2,14 +2,16 @@
 
 // ---------- @-mention: a message starting with "@<session> " goes to that session instead ----------
 
-// Other open sessions that can be named: [{ s, key }] with key = name or id, longest first.
+// Other sessions that can be named: [{ s, key, to }] with key = name or id, longest first.
+// Stopped named sessions (s.stopped) are woken by name.
 function mentionKeys() {
   const keys = [];
   for (const s of sessions) {
     if (s.id === activeId) continue;
-    if (s.name) keys.push({ s, key: s.name });
-    keys.push({ s, key: s.id });
+    if (s.name) keys.push({ s, key: s.name, to: s.id });
+    keys.push({ s, key: s.id, to: s.id });
   }
+  for (const s of stoppedNames) keys.push({ s: { ...s, stopped: true }, key: s.name, to: s.name });
   return keys.sort((a, b) => b.key.length - a.key.length);
 }
 
@@ -17,11 +19,11 @@ function mentionKeys() {
 function parseMention(text) {
   if (!text.startsWith("@")) return null;
   const lower = text.toLowerCase();
-  for (const { s, key } of mentionKeys()) {
+  for (const { s, key, to } of mentionKeys()) {
     const k = `@${key.toLowerCase()}`;
     if (!lower.startsWith(k)) continue;
     const m = /^\s*[:,]?\s*([\s\S]+)$/.exec(text.slice(k.length));
-    if (m && /^[\s:,]/.test(text.slice(k.length))) return { to: s.id, name: sessionLabel(s), message: m[1].trim() };
+    if (m && /^[\s:,]/.test(text.slice(k.length))) return { to, name: s.stopped ? s.name : sessionLabel(s), message: m[1].trim() };
   }
   return null;
 }
@@ -36,7 +38,7 @@ async function sendMention(mention) {
     const line = log.lastElementChild;
     line.classList.add("link");
     line.title = `Switch to ${mention.name}`;
-    line.addEventListener("click", () => activate(mention.to));
+    line.addEventListener("click", () => activate(r.id || mention.to));
   } catch (err) {
     systemLine(err.message, true);
   }
@@ -73,15 +75,15 @@ function mentionUpdate() {
   const q = input.value.slice(1).toLowerCase();
   const typed = input.value.startsWith("@") && !input.value.includes("\n");
   const seen = new Set();
+  const open = sessions.filter((s) => s.id !== activeId && !seen.has(s.id) && seen.add(s.id)).map((s) => ({ s, key: s.name || s.id }));
+  const stopped = stoppedNames.map((s) => ({ s: { ...s, stopped: true }, key: s.name }));
   mentionChoices = typed
-    ? sessions.filter((s) => s.id !== activeId && !seen.has(s.id) && seen.add(s.id))
-        .map((s) => ({ s, key: s.name || s.id }))
-        .filter((c) => c.key.toLowerCase().startsWith(q) || c.s.id.startsWith(q))
+    ? [...open, ...stopped].filter((c) => c.key.toLowerCase().startsWith(q) || (c.s.id || "").startsWith(q))
     : [];
   mentionPop.replaceChildren();
   mentionPop.hidden = !mentionChoices.length;
   mentionChoices.forEach((c, i) => {
-    const li = el("li", "", `${c.key} · ${folderName(c.s.cwd)}`);
+    const li = el("li", "", `${c.key} · ${folderName(c.s.cwd)}${c.s.stopped ? " · stopped" : ""}`);
     li.addEventListener("mousedown", (e) => {
       e.preventDefault();
       mentionPick(i);

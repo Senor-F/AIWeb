@@ -11,6 +11,7 @@ import {
 import { addReceipt, dropReceipt, receiptCount } from "./receipts.mjs";
 import { rememberName } from "./names.mjs";
 import { createSession, sessions } from "./sessions.mjs";
+import { stoppedByName, stoppedList, wake } from "./wake.mjs";
 
 // ---------- messages between sessions ----------
 
@@ -34,6 +35,13 @@ function findSession(to) {
   return fail(named.length ? `Several sessions are named "${wanted}"; use the id` : `No session "${wanted}"`);
 }
 
+// Like findSession, but a stopped named session is found too (ok with `stopped: true`): send and mention wake it.
+function findTarget(to) {
+  const found = findSession(to);
+  if (found.success || !found.error.startsWith("No session")) return found;
+  return stoppedByName(to.trim()) ?? found;
+}
+
 const clamp = (v, { def, min, max }) => Math.min(max, Math.max(min, Number.isFinite(Number(v)) && v != null ? Math.floor(Number(v)) : def));
 
 // Message checks shared by send and spawn: text, rate limit and receipt cap, all before anything is delivered.
@@ -53,15 +61,16 @@ function checkOutgoing(from, body) {
 
 // The one place a message reaches a session. Ignored by an idle pi; a busy one queues it until it
 // finishes (followUp) or its next step (steer).
-async function push(target, message, urgent) {
+async function push(target, message, urgent, woken = "") {
   const result = await target.send({ type: "prompt", message, streamingBehavior: urgent ? "steer" : "followUp" });
   if (!result.success) return fail(result.error || "The target session did not accept the message");
-  const disposition = result.data?.disposition === "started" ? "it started working on it" : "it was busy, so the message is queued";
+  const base = result.data?.disposition === "started" ? "it started working on it" : "it was busy, so the message is queued";
+  const disposition = woken ? `${woken}; ${base}` : base;
   return ok({ id: target.id, name: target.name, disposition });
 }
 
 // Delivery for send and spawn. Returns the reply data, or a failure (a receipt is dropped then).
-async function deliver(from, target, text, urgent, waitForReply) {
+async function deliver(from, target, text, urgent, waitForReply, woken = "") {
   const sender = from.name ? `"${from.name}" (id ${from.id})` : `id ${from.id}`;
   const howToAnswer = waitForReply
     ? "Your reply at the end of this turn is passed back to the sender automatically; do not also send it with aiweb_send."
@@ -69,7 +78,7 @@ async function deliver(from, target, text, urgent, waitForReply) {
       "Answer only if the message asks for something; send no acknowledgements, thanks or status notes.";
   const message = `[Message from AIWeb session ${sender}, working in ${from.cwd}. ${howToAnswer}]\n\n${text}`;
   const receipt = waitForReply ? addReceipt(from, target) : null;
-  const sent = await push(target, message, urgent);
+  const sent = await push(target, message, urgent, woken);
   if (!sent.success) {
     if (receipt) dropReceipt(receipt);
     return sent;
@@ -81,26 +90,30 @@ async function deliver(from, target, text, urgent, waitForReply) {
 
 // The user typed "@name text" in session `from`'s chat: same delivery, but the sender is the user.
 export async function mentionAction(from, to, text) {
-  const found = findSession(to);
+  const found = findTarget(to);
   if (!found.success) return found;
   if (found.data === from) return fail("That is this session itself");
   if (typeof text !== "string" || !text.trim()) return fail("Empty message");
   if (text.length > AGENT_MESSAGE_MAX_CHARS) return fail(`Message longer than ${AGENT_MESSAGE_MAX_CHARS} characters`);
   const who = from.name ? `"${from.name}" (id ${from.id})` : `id ${from.id}`;
   const header = `[Message from the user, typed in the chat of AIWeb session ${who}. Answer it normally; the user reads your reply here.]`;
-  const sent = await push(found.data, `${header}\n\n${text}`, false);
-  if (sent.success) console.log(`[${from.id}] user message to ${found.data.id}`);
+  const ready = await wake(from, found.data);
+  if (!ready.success) return ready;
+  const target = ready.data.session;
+  const sent = await push(target, `${header}\n\n${text}`, false, ready.data.note);
+  if (sent.success) console.log(`[${from.id}] user message to ${target.id}`);
   return sent;
 }
 
 async function sendAction(from, body) {
-  const found = findSession(body.to);
+  const found = findTarget(body.to);
   if (!found.success) return found;
-  const target = found.data;
-  if (target === from) return fail("That is this session itself");
+  if (found.data === from) return fail("That is this session itself");
   const checked = checkOutgoing(from, body);
   if (!checked.success) return checked;
-  return deliver(from, target, body.message, body.urgent, body.waitForReply);
+  const ready = await wake(from, found.data);
+  if (!ready.success) return ready;
+  return deliver(from, ready.data.session, body.message, body.urgent, body.waitForReply, ready.data.note);
 }
 
 // "~/x", an absolute path, or a path relative to the caller's folder; folderInRoot checks it later.
@@ -168,7 +181,7 @@ async function inspectAction(from, body) {
 export async function runAgentRequest(from, body) {
   switch (body?.action) {
     case "list":
-      return ok({ self: from.id, sessions: [...sessions.values()].map((s) => s.info()) });
+      return ok({ self: from.id, sessions: [...sessions.values()].map((s) => s.info()), stopped: stoppedList() });
     case "send":
       return sendAction(from, body);
     case "inspect":
