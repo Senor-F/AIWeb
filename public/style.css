@@ -258,6 +258,10 @@ details.thinking .body { font-family: inherit; font-style: italic; color: var(--
 .dirs.files li button::before { content: "📄"; }
 .dirs.files li.dir button::before { content: "📁"; }
 .files li button { align-items: baseline; }
+.files li { display: flex; }
+.files li > button:first-child { flex: 1; min-width: 0; }
+.files .sheet-add { width: auto; flex: none; padding: 11px 14px; color: var(--accent); font-size: 1.1rem; }
+.files .sheet-add::before { content: none; }
 .files .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .files .fmeta { color: var(--muted); font-size: 0.75rem; flex: none; }
 

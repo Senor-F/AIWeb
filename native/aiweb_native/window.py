@@ -10,6 +10,7 @@ from .chat import ChatView
 from .readable import Clamp, TextSize
 from .composer import Composer
 from .events import Events
+from .files_panel import FilesPanel, remembered_open
 from .machine_actions import MachineActions
 from .sidebar import Sidebar, session_label, short_path
 from .widgets import label
@@ -37,7 +38,11 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         main.append(self.chat)
         main.append(Clamp(self.composer))
         self.sidebar = Sidebar(self.activate, self.rename, self.close_session, self.new_session, self.show_stats)
-        self.split = Gtk.Paned(start_child=self.sidebar, end_child=main, position=260, shrink_start_child=False, resize_start_child=False)
+        self.files_panel = FilesPanel(self.client, self.composer.add_line, lambda t: self.set_status("ready", t), self.set_files_shown)
+        self.files_panel.set_visible(False)
+        self.files_toggle.set_active(remembered_open())
+        self.files_split = Gtk.Paned(start_child=main, end_child=self.files_panel, resize_start_child=True, shrink_start_child=False, resize_end_child=False, shrink_end_child=False)
+        self.split = Gtk.Paned(start_child=self.sidebar, end_child=self.files_split, position=260, shrink_start_child=False, resize_start_child=False)
         self.set_child(self.split)
         self.set_focus(self.composer.view)  # start typing at once; no message gets selected
         self.install_actions()
@@ -53,6 +58,10 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         toggle.connect("toggled", lambda b: self.sidebar.set_visible(b.get_active()))
         self.sidebar_toggle = toggle
         bar.pack_start(toggle)
+        files = Gtk.ToggleButton(icon_name="folder-symbolic", tooltip_text="Files (F8)")
+        files.connect("toggled", lambda b: self.files_panel.show_panel(b.get_active()))
+        self.files_toggle = files
+        bar.pack_start(files)
         new_chat = Gtk.Button(icon_name="document-new-symbolic", tooltip_text="New chat (Ctrl+N)", action_name="win.new-chat")
         bar.pack_start(new_chat)
         titles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
@@ -96,6 +105,10 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         for w in (self.thinking, self.model_dd, self.spinner):
             bar.pack_end(w)
         self.set_titlebar(bar)
+
+    def set_files_shown(self, shown):
+        if self.files_toggle.get_active() != shown:
+            self.files_toggle.set_active(shown)
 
     def set_status(self, state, text=None):
         self.spinner.set_spinning(state == "busy")
@@ -201,6 +214,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
             self.set_status("down", "No session running")
             return
         self.chat.cwd = s.get("cwd", "")
+        self.files_panel.set_root(s.get("cwd", ""), self.active)
         self.folder_btn.set_label(f"📁 {short_path(s.get('cwd', ''), 60)}")
         self.title_lbl.set_text(f"{session_label(s)}{where}")
         self.set_title(f"{session_label(s)}{where} · AIWeb")
