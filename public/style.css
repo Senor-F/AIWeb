@@ -156,6 +156,7 @@ details.thinking .body { font-family: inherit; font-style: italic; color: var(--
 .composer {
   border-top: 1px solid var(--line);
   background: var(--panel);
+  position: relative;
   padding: 10px 16px;
   padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
@@ -329,3 +330,8 @@ details.thinking .body { font-family: inherit; font-style: italic; color: var(--
 .stat-table td { padding: 5px 6px 5px 0; border-top: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; }
 .stat-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .stat-form input { flex: 1 1 120px; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; }
+
+.mention-pop { position: absolute; left: 0; right: 0; bottom: 100%; margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--accent); border-radius: 8px; max-height: 40vh; overflow: auto; z-index: 5; }
+.mention-pop li { padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.mention-pop li.on { background: var(--accent); color: var(--accent-ink); }
+.msg.system.link { cursor: pointer; text-decoration: underline; }

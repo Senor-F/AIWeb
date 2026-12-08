@@ -26,6 +26,8 @@ async function waitIdle(ms = 15000) {
 async function sendMessage(now) {
   let message = input.value.trim();
   if (!message && !pendingImages.length) return;
+  const mention = parseMention(message);
+  if (mention) return sendMention(mention);
   const cmd = { type: "prompt", message };
   if (pendingImages.length) cmd.images = pendingImages.map(({ data, mimeType }) => ({ type: "image", data, mimeType }));
   sendBtn.disabled = true;

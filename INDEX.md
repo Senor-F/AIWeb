@@ -9,7 +9,7 @@
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
 - `names.mjs` | sticky session names per folder and slot (names.json), re-applied after new chat, resume, restart | name, rename, sticky, slot, names.json
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
-- `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions | agent, message, send, list, inspect, spawn, key, rate limit
+- `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions; mentionAction for the user's @-mention | agent, message, send, list, inspect, spawn, key, rate limit, mention
 - `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end
 - `agent-tools.mjs` | shared aiweb_* tool definitions (descriptions, schemas, request bodies, result text) for pi and Claude Code | tools, aiweb_send, inspect, spawn, etiquette
 - `aiweb-mcp.mjs` | dependency-free stdio MCP server giving Claude Code sessions the aiweb_* tools | mcp, claude, tools, bridge
@@ -60,6 +60,7 @@
 - `public/timestamps.js` | message times and date lines | time, date, stamp, day line
 - `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
+- `public/mention.js` | @-mention: parse "@name text" and send it to that session (aiweb_mention), autocomplete popup | mention, @, autocomplete, to another session
 - `public/style.css` | styles, light/dark | css, theme, overlay
 - `public/icon.svg` | page icon | icon
 - `.gitignore` | keeps build output out of git | ignore, build

@@ -51,7 +51,16 @@ function checkOutgoing(from, body) {
   return ok();
 }
 
-// One delivery path for send and spawn. Returns the reply data, or a failure (a receipt is dropped then).
+// The one place a message reaches a session. Ignored by an idle pi; a busy one queues it until it
+// finishes (followUp) or its next step (steer).
+async function push(target, message, urgent) {
+  const result = await target.send({ type: "prompt", message, streamingBehavior: urgent ? "steer" : "followUp" });
+  if (!result.success) return fail(result.error || "The target session did not accept the message");
+  const disposition = result.data?.disposition === "started" ? "it started working on it" : "it was busy, so the message is queued";
+  return ok({ id: target.id, name: target.name, disposition });
+}
+
+// Delivery for send and spawn. Returns the reply data, or a failure (a receipt is dropped then).
 async function deliver(from, target, text, urgent, waitForReply) {
   const sender = from.name ? `"${from.name}" (id ${from.id})` : `id ${from.id}`;
   const howToAnswer = waitForReply
@@ -60,16 +69,28 @@ async function deliver(from, target, text, urgent, waitForReply) {
       "Answer only if the message asks for something; send no acknowledgements, thanks or status notes.";
   const message = `[Message from AIWeb session ${sender}, working in ${from.cwd}. ${howToAnswer}]\n\n${text}`;
   const receipt = waitForReply ? addReceipt(from, target) : null;
-  // Ignored by an idle pi; a busy one queues it until it finishes (followUp) or its next step (steer).
-  const result = await target.send({ type: "prompt", message, streamingBehavior: urgent ? "steer" : "followUp" });
-  if (!result.success) {
+  const sent = await push(target, message, urgent);
+  if (!sent.success) {
     if (receipt) dropReceipt(receipt);
-    return fail(result.error || "The target session did not accept the message");
+    return sent;
   }
   from.sentMessages.push(Date.now());
   console.log(`[${from.id}] sent a message to ${target.id}`);
-  const disposition = result.data?.disposition === "started" ? "it started working on it" : "it was busy, so the message is queued";
-  return ok({ id: target.id, name: target.name, disposition, ...(receipt ? { receipt: true } : {}) });
+  return ok({ ...sent.data, ...(receipt ? { receipt: true } : {}) });
+}
+
+// The user typed "@name text" in session `from`'s chat: same delivery, but the sender is the user.
+export async function mentionAction(from, to, text) {
+  const found = findSession(to);
+  if (!found.success) return found;
+  if (found.data === from) return fail("That is this session itself");
+  if (typeof text !== "string" || !text.trim()) return fail("Empty message");
+  if (text.length > AGENT_MESSAGE_MAX_CHARS) return fail(`Message longer than ${AGENT_MESSAGE_MAX_CHARS} characters`);
+  const who = from.name ? `"${from.name}" (id ${from.id})` : `id ${from.id}`;
+  const header = `[Message from the user, typed in the chat of AIWeb session ${who}. Answer it normally; the user reads your reply here.]`;
+  const sent = await push(found.data, `${header}\n\n${text}`, false);
+  if (sent.success) console.log(`[${from.id}] user message to ${found.data.id}`);
+  return sent;
 }
 
 async function sendAction(from, body) {

@@ -1,6 +1,7 @@
 """What the user can do: send, steer, stop, chats, sessions, billing, files. Mixed into MainWindow."""
 
 import os
+import re
 import time
 
 from gi.repository import Gio, GLib, Gtk
@@ -44,11 +45,42 @@ class Actions:
 
     # ---------- composer ----------
 
+    def parse_mention(self, text):
+        """'@Bee text' / '@bee: text' / '@<id> text' -> (session, message) for another open session, else None."""
+        keys = []
+        for s in self.sessions:
+            if s["id"] != self.active:
+                keys += [(s, k) for k in (s.get("name"), s["id"]) if k]
+        for s, key in sorted(keys, key=lambda sk: -len(sk[1])):
+            m = re.match(r"@" + re.escape(key) + r"[\s:,]\s*[:,]?\s*(\S[\s\S]*)$", text, re.IGNORECASE)
+            if m:
+                return s, m.group(1).strip()
+        return None
+
+    def send_mention(self, target, message):
+        if self.composer.images:
+            return self.error("Images can only go to this session")
+        label = session_label(target)
+
+        def done(result):
+            self.composer.clear()
+            self.chat.system(f"→ {label}: {message[:80]} ({(result or {}).get('disposition')})")
+            self.chat.to_end()
+
+        self.client.run(
+            lambda: self.client.command({"type": "aiweb_mention", "to": target["id"], "message": message}),
+            done,
+            self.error,
+        )
+
     def send_message(self, now):
         message = self.composer.text().strip()
         images = [{"type": "image", "data": i["data"], "mimeType": i["mimeType"]} for i in self.composer.images]
         if not (message or images) or not self.active:
             return
+        mention = self.parse_mention(message)
+        if mention:
+            return self.send_mention(*mention)
         cmd = {"type": "prompt", "message": message}
         if images:
             cmd["images"] = images
