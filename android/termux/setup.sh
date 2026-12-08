@@ -56,13 +56,13 @@ if [ -f "$SRC/peers.json" ]; then
   rm -f "$SRC/peers.json" # it holds the other machines' tokens: keep it out of shared storage
 fi
 
-bash "$HOME/AIWeb/android/termux/aiweb.sh" start
+bash "$HOME/AIWeb/android/termux/aiweb.sh" restart # a running server keeps the old code until restarted
 cat <<'EOF'
 
 == Next (by hand, once):
   1. Claude plan login:  PI_CODING_AGENT_DIR=~/.pi/agent-subscription pi auth login anthropic
   2. API credits login:  PI_CODING_AGENT_DIR=~/.pi/agent pi auth login anthropic --api-key
   3. In the AIWeb app: Machine… > Add, name "This phone", address = the line printed by:  aiweb address
-     (long-press in Termux to copy it). Then restart the server:  aiweb stop; aiweb start
+     (long-press in Termux to copy it). Then restart the server:  aiweb restart
   New Termux tabs default pi to the Claude plan; in this tab run:  export PI_CODING_AGENT_DIR=~/.pi/agent-subscription
 EOF
