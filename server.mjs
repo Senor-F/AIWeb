@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // AIWeb: a small browser chat for the pi coding agent.
 // Runs one `pi --mode rpc` child process per session and relays them to a web page.
-// Pi sessions can also list and message each other through the /agent endpoint (see agent-api.mjs, pi-bridge.ts).
+// Sessions can also list, inspect, message and spawn each other through the /agent endpoint (agent-api.mjs).
 // No dependencies beyond Node itself.
 
 import { readFileSync } from "node:fs";

@@ -1,11 +1,12 @@
 // A AIWeb session backed by Claude Code (`claude -p` with stream-json in and out).
 // It translates Claude Code's stream into the pi-style events and commands the page already uses.
 
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { ClaudeUsage } from "./claude-usage.mjs";
+import { AIWEB_MCP, agentUrl } from "./config.mjs";
 import { spawnTool } from "./spawn-util.mjs";
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
@@ -91,7 +92,7 @@ function readTranscript(file) {
 }
 
 export class ClaudeSession {
-  // hooks: { broadcast(record), publish(), isShuttingDown(), log(text) }
+  // hooks: { broadcast(record), publish(), isShuttingDown(), log(text), turnEnded(session, {aborted}), gone(session, why) }
   constructor(cwd, hooks, settings) {
     this.engine = "claude";
     this.id = randomUUID().slice(0, 8);
@@ -105,6 +106,9 @@ export class ClaudeSession {
     this.restartTimer = null;
     this.closing = false;
     this.hooks = hooks;
+    this.promptsInFlight = 0; // prompts sent and not yet answered by a result
+    this.agentKey = randomBytes(24).toString("base64url"); // for the aiweb MCP tools (agent-api.mjs)
+    this.sentMessages = []; // send times, for the message limit
     this.settings = settings; // { claude, permissionMode, model }
     this.sessionId = null; // Claude Code's own id, known after init
     this.resumeId = null; // chat to reopen on the next start
@@ -139,7 +143,11 @@ export class ClaudeSession {
     args.push("--permission-mode", this.settings.permissionMode, "--permission-prompts", "none");
     if (this.settings.model) args.push("--model", this.settings.model);
     if (this.resumeId) args.push("--resume", this.resumeId);
-    const child = spawnTool(this.settings.claude, args, { cwd: this.cwd, stdio: ["pipe", "pipe", "pipe"] });
+    // The aiweb_* tools, as for pi; the key reaches the MCP server through the environment, not the command line.
+    const mcp = { mcpServers: { aiweb: { command: process.execPath, args: [AIWEB_MCP] } } };
+    args.push(`--mcp-config=${JSON.stringify(mcp)}`, "--allowedTools=mcp__aiweb");
+    const env = { ...process.env, AIWEB_AGENT_URL: agentUrl(), AIWEB_AGENT_KEY: this.agentKey };
+    const child = spawnTool(this.settings.claude, args, { cwd: this.cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     this.child = child;
     this.buffer = Buffer.alloc(0);
     this.current = null;
@@ -166,6 +174,8 @@ export class ClaudeSession {
         this.controls.delete(id);
       }
       if (this.busy) this.setBusy(false);
+      this.promptsInFlight = 0;
+      this.hooks.gone(this, "exited");
       if (!this.hooks.isShuttingDown() && !this.closing) {
         this.emit({ type: "aiweb_status", status: "pi_exited", code, signal });
         // Come back in the same chat.
@@ -258,6 +268,8 @@ export class ClaudeSession {
         }
         this.finishCurrent(r.subtype === "error_during_execution" ? "aborted" : "stop");
         this.setBusy(false);
+        this.promptsInFlight = r.subtype === "error_during_execution" ? 0 : Math.max(0, this.promptsInFlight - 1);
+        if (!this.promptsInFlight) this.hooks.turnEnded(this, { aborted: r.subtype === "error_during_execution" });
         break;
       case "rate_limit_event": {
         const info = r.rate_limit_info || {};
@@ -339,6 +351,7 @@ export class ClaudeSession {
         const wasBusy = this.busy;
         const userMessage = { role: "user", content: [...(command.images || []), ...(command.message ? [{ type: "text", text: command.message }] : [])], timestamp: Date.now() };
         this.messages.push(userMessage);
+        this.promptsInFlight++;
         this.setBusy(true);
         this.emit({ type: "message_start", message: userMessage });
         this.writeLine({ type: "user", message: { role: "user", content } });

@@ -8,7 +8,10 @@
 - `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
-- `agent-api.mjs` | /agent endpoint actions for a session's own key: list sessions, send messages | agent, message, send, list, key, rate limit
+- `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions | agent, message, send, list, inspect, spawn, key, rate limit
+- `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end
+- `agent-tools.mjs` | shared aiweb_* tool definitions (descriptions, schemas, request bodies, result text) for pi and Claude Code | tools, aiweb_send, inspect, spawn, etiquette
+- `aiweb-mcp.mjs` | dependency-free stdio MCP server giving Claude Code sessions the aiweb_* tools | mcp, claude, tools, bridge
 - `pi-session.mjs` | one `pi --mode rpc` process: start/restart, commands, history, billing switch | pi, rpc, Session, restart, checkAuth
 - `history.mjs` | past pi chats in the session folder | history, past chats, jsonl
 - `claude-session.mjs` | Claude Code session: stream-json to pi-style events, transcript reading | claude, transcript, resume, timestamp
@@ -43,7 +46,7 @@
 - `peers.mjs` | other AIWeb machines for combined stats (<config dir>/aiweb/peers.json: name, url, token), asks them in parallel | peers, machines, combined, unified, deck
 - `usage-store.mjs` | usage log and plan limits on disk (<data dir>/aiweb/usage), totals per period/model/day, API credit budget | usage, stats, totals, budget, ledger
 - `claude-usage.mjs` | Claude Code session usage: per-turn log lines, context %, rate_limit_event to plan limits | claude, usage, context, limits
-- `pi-bridge.ts` | pi extension: `aiweb_sessions`, `aiweb_send` tools | bridge, agent, message other session
+- `pi-bridge.ts` | pi extension: registers the aiweb_* tools from agent-tools.mjs | bridge, agent, message other session
 - `public/index.html` | page markup, composer, script order | html, layout, attach button
 - `public/util.js` | shared helpers, safe markdown, tappable file paths | helpers, markdown, copy, escape, path link
 - `public/connection.js` | token, server commands, event stream, state, model list, history load | token, connect, command, events, model, cwd

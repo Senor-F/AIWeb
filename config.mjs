@@ -10,6 +10,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 export const PUBLIC_DIR = join(HERE, "public");
 export const PI_BRIDGE = join(HERE, "pi-bridge.ts");
 export const PI_USAGE = join(HERE, "pi-usage.ts");
+export const AIWEB_MCP = join(HERE, "aiweb-mcp.mjs"); // the same tools for Claude Code sessions
 export const MAX_BODY_BYTES = 25 * 1024 * 1024; // room for a few pasted images
 export const COMMAND_TIMEOUT_MS = 120_000;
 export const HISTORY_LIMIT = 30;
@@ -26,6 +27,14 @@ export const FILE_TYPES = {
 };
 export const AUTH_MODES = ["api", "subscription"];
 export const ENGINES = ["pi", "claude"];
+
+// Reply receipts (waitForReply) and inspect limits, see receipts.mjs and agent-api.mjs.
+export const RECEIPT_MAX_PER_CALLER = 5;
+export const RECEIPT_TIMEOUT_MS = 30 * 60_000;
+export const RECEIPT_REPLY_MAX_CHARS = 20_000;
+export const INSPECT_COUNT = { def: 10, min: 1, max: 30 };
+export const INSPECT_CHARS = { def: 2000, min: 200, max: 8000 };
+export const INSPECT_TOTAL_MAX_CHARS = 40_000;
 const CLAUDE_PERMISSION_MODES = ["auto", "acceptEdits", "plan", "dontAsk", "bypassPermissions"];
 
 // Pi commands the page may send to a session. Everything else is refused.
@@ -116,3 +125,9 @@ export const token = process.env.AIWEB_TOKEN || randomBytes(18).toString("base64
 
 export const ok = (data) => ({ type: "response", success: true, data });
 export const fail = (error) => ({ type: "response", success: false, error });
+
+// Where a session's bridge reaches this server. The key only allows the /agent actions (agent-api.mjs).
+export function agentUrl() {
+  const host = opts.host === "0.0.0.0" ? "127.0.0.1" : opts.host === "::" ? "::1" : opts.host;
+  return `http://${host.includes(":") ? `[${host}]` : host}:${opts.port}`;
+}

@@ -3,7 +3,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { COMMAND_TIMEOUT_MS, PI_BRIDGE, PI_USAGE, fail, ok, opts } from "./config.mjs";
+import { COMMAND_TIMEOUT_MS, PI_BRIDGE, PI_USAGE, agentUrl, fail, ok, opts } from "./config.mjs";
 import { USAGE_DIR } from "./usage-store.mjs";
 import { listPiHistory } from "./history.mjs";
 import { execTool, spawnTool } from "./spawn-util.mjs";
@@ -18,12 +18,6 @@ function piEnv(auth) {
   return env;
 }
 
-// Where a session's bridge reaches this server. The key only allows listing and messaging sessions.
-function agentUrl() {
-  const host = opts.host === "0.0.0.0" ? "127.0.0.1" : opts.host === "::" ? "::1" : opts.host;
-  return `http://${host.includes(":") ? `[${host}]` : host}:${opts.port}`;
-}
-
 // Ask pi whether a billing mode has a working Anthropic login. Never reads the credentials itself.
 export function checkAuth(auth) {
   if (auth === "subscription" && !existsSync(opts.subscriptionDir)) return Promise.resolve(false);
@@ -34,7 +28,7 @@ export function checkAuth(auth) {
   });
 }
 
-// hooks: { broadcast(record), publish(), isShuttingDown(), log(text) }, as for ClaudeSession.
+// hooks: { broadcast(record), publish(), isShuttingDown(), log(text), turnEnded(session, {aborted}), gone(session, why) }, as for ClaudeSession.
 export class Session {
   constructor(cwd, auth, hooks) {
     this.hooks = hooks;
@@ -89,6 +83,7 @@ export class Session {
         done({ type: "response", id, success: false, error: "pi exited" });
       }
       this.pending.clear();
+      this.hooks.gone(this, "exited");
       if (!this.hooks.isShuttingDown() && !this.closing) {
         this.hooks.broadcast({ type: "aiweb_status", sid: this.id, status: "pi_exited", code, signal });
         this.restartTimer = setTimeout(() => this.start(), 2000);
@@ -119,6 +114,7 @@ export class Session {
     } else if (record.type === "agent_settled" && this.busy) {
       this.busy = false;
       this.hooks.publish();
+      this.hooks.turnEnded(this, { aborted: Boolean(record.aborted) });
     } else if (record.type === "session_info_changed") {
       this.name = record.name || "";
       this.hooks.publish();

@@ -5,6 +5,7 @@ import { ClaudeSession } from "./claude-session.mjs";
 import { AUTH_MODES, ENGINES, fail, ok, opts } from "./config.mjs";
 import { folderInRoot } from "./files.mjs";
 import { Session, checkAuth } from "./pi-session.mjs";
+import { onSessionGone, onTurnEnded } from "./receipts.mjs";
 
 // ---------- billing status ----------
 
@@ -49,6 +50,10 @@ const hooks = {
   publish: () => publishSessions(),
   isShuttingDown: () => shuttingDown,
   log: (text) => console.log(text),
+  turnEnded: (session, info) => onTurnEnded(session, info),
+  gone: (session, why) => {
+    if (!shuttingDown) onSessionGone(session, why);
+  },
 };
 const claudeSettings = () => ({ claude: opts.claude, permissionMode: opts.claudePermissionMode, model: opts.claudeModel });
 
@@ -73,6 +78,7 @@ export async function closeSession(id) {
   if (!session) return fail("No such session");
   session.closing = true;
   sessions.delete(id);
+  onSessionGone(session, "closed");
   await session.stop();
   publishSessions();
   return ok();

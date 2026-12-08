@@ -81,7 +81,7 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - **Past chats**: reopen any saved chat from the session's folder. A chat already open in another session cannot be opened twice.
 - **Folder picker**: tap the folder bar under the header to move the current session to another folder (pi restarts there with a fresh chat). Recently used folders show as shortcuts; hidden folders are behind a toggle.
 - The first message of a chat becomes its name; **✎** in the session list renames a session.
-- **Sessions talk to each other**: every pi session gets two tools from `pi-bridge.ts`: `aiweb_sessions` lists the running sessions (id, name, folder, busy) and `aiweb_send` sends one a message by id or name. The message arrives in the other chat as a prompt naming the sender and how to answer; a busy session reads it when it finishes (or before its next step with `urgent`). Sending does not wait for a reply: the answer comes back later as a new message. Each session may send 20 messages per 10 minutes, so two agents cannot loop forever. Claude Code sessions can receive messages but have no send tool.
+- **Sessions talk to each other**: every session, pi or Claude Code, gets four tools (one definition in `agent-tools.mjs`; pi loads it through `pi-bridge.ts`, Claude Code through the small MCP server `aiweb-mcp.mjs`, where they show as `mcp__aiweb__…`): `aiweb_sessions` lists the running sessions (id, name, folder, busy); `aiweb_send` sends one a message by id or name; `aiweb_inspect` reads a session's latest messages (read-only, at most 30, cut to 2000 characters each by default; it never starts or wakes a session); `aiweb_spawn` starts a new session in a folder under `--root` with a first message (optional name, pi or Claude Code, default the caller's), within `--max-sessions`; it shows in the sessions list like any other. A message arrives in the other chat as a prompt naming the sender and how to answer; a busy session reads it when it finishes (or before its next step with `urgent`). Sending does not wait for a reply, unless `waitForReply` is set on send or spawn: then, when the target's turn ends, AIWeb posts its latest reply into the sender's chat as a new message (queued if the sender is busy), or says that the target was stopped, closed or exited, or did not answer within 30 minutes; at most 5 such replies can be pending per session. Each session may send (or spawn) 20 messages per 10 minutes, so two agents cannot loop forever. The tool descriptions ask agents to message only sessions tied to their task, send no status pings unless asked, and check a quoted reply with `aiweb_inspect` before acting on it.
 - Streams replies, thinking (collapsed) and tool calls with their input and output.
 - Send while pi is working to steer it; **Stop** aborts and puts queued messages back in the box.
 - **Files and images**: images that a tool returns (an agent looking at a screenshot) show under the tool line; file paths in replies and the **open** button on file tools open a viewer for images, SVG, PDF, audio/video, text and HTML (rendered with scripts off, or as source). **Files** in the billing row browses the session folder, newest first. Files are fetched with the token in a header, never in a URL, and only from inside `--root`. Tap outside the picture (or the empty area around any preview) to close the viewer; **Close** and Esc still work.
@@ -100,14 +100,15 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 - Requests whose `Host` is not this server are refused (DNS-rebinding guard), and the page has a strict Content-Security-Policy.
 - Folder browsing and switching stay inside `--root`, including through symbolic links.
 - Download links (`/download/<id>/<name>`) work without the token, so they are random, short-lived (5 minutes) and kept only in memory.
-- Each pi session gets its own key for the `/agent` endpoint (in its environment, not the page token); it can only list sessions and send them messages.
+- Each session gets its own key for the `/agent` endpoint (in its environment, not the page token or a command line); it can only list, inspect, message and spawn sessions, within the limits above.
 - The page can only send a fixed list of pi commands; pi's direct `bash` command is not among them. Pi itself can still run shell commands as part of its work, exactly as in the terminal.
 
 ## Files
 
 - `server.mjs`: HTTP server and routes; start-up and shutdown.
 - `config.mjs`, `http-util.mjs`, `files.mjs`, `sessions.mjs`, `pi-session.mjs`, `history.mjs`: options, HTTP helpers, files and downloads, the session list, pi sessions, chat history.
-- `pi-bridge.ts`: pi extension with the `aiweb_sessions` and `aiweb_send` tools.
+- `agent-api.mjs`, `receipts.mjs`: the `/agent` endpoint (list, send, inspect, spawn) and reply receipts.
+- `agent-tools.mjs`, `pi-bridge.ts`, `aiweb-mcp.mjs`: the `aiweb_*` tools, as a pi extension and as an MCP server for Claude Code.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
 - `spawn-util.mjs`: starts pi and Claude Code alike on Linux and Windows (npm's `.cmd` shims).
 - `app/`: the desktop app launcher, browser finder, menu installers and icon.

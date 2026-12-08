@@ -1,9 +1,15 @@
 // AIWeb agent API: what a session may do through the /agent endpoint with its own key
-// (list sessions, message them).
+// (list sessions, message them, read their latest messages, start new ones).
 
 import { timingSafeEqual } from "node:crypto";
-import { AGENT_MESSAGE_LIMIT, AGENT_MESSAGE_MAX_CHARS, AGENT_MESSAGE_WINDOW_MS, fail, ok } from "./config.mjs";
-import { sessions } from "./sessions.mjs";
+import { homedir } from "node:os";
+import { resolve } from "node:path";
+import {
+  AGENT_MESSAGE_LIMIT, AGENT_MESSAGE_MAX_CHARS, AGENT_MESSAGE_WINDOW_MS, ENGINES,
+  INSPECT_CHARS, INSPECT_COUNT, INSPECT_TOTAL_MAX_CHARS, RECEIPT_MAX_PER_CALLER, fail, ok, opts,
+} from "./config.mjs";
+import { addReceipt, dropReceipt, receiptCount } from "./receipts.mjs";
+import { createSession, sessions } from "./sessions.mjs";
 
 // ---------- messages between sessions ----------
 
@@ -27,13 +33,10 @@ function findSession(to) {
   return fail(named.length ? `Several sessions are named "${wanted}"; use the id` : `No session "${wanted}"`);
 }
 
-export async function runAgentRequest(from, body) {
-  if (body?.action === "list") return ok({ self: from.id, sessions: [...sessions.values()].map((s) => s.info()) });
-  if (body?.action !== "send") return fail("Unknown action");
-  const found = findSession(body.to);
-  if (!found.success) return found;
-  const target = found.data;
-  if (target === from) return fail("That is this session itself");
+const clamp = (v, { def, min, max }) => Math.min(max, Math.max(min, Number.isFinite(Number(v)) && v != null ? Math.floor(Number(v)) : def));
+
+// Message checks shared by send and spawn: text, rate limit and receipt cap, all before anything is delivered.
+function checkOutgoing(from, body) {
   if (typeof body.message !== "string" || !body.message.trim()) return fail("Empty message");
   if (body.message.length > AGENT_MESSAGE_MAX_CHARS) return fail(`Message longer than ${AGENT_MESSAGE_MAX_CHARS} characters`);
   const now = Date.now();
@@ -41,15 +44,113 @@ export async function runAgentRequest(from, body) {
   if (from.sentMessages.length >= AGENT_MESSAGE_LIMIT) {
     return fail(`Message limit reached (${AGENT_MESSAGE_LIMIT} per ${AGENT_MESSAGE_WINDOW_MS / 60_000} minutes). Ask the user before sending more.`);
   }
+  if (body.waitForReply && receiptCount(from) >= RECEIPT_MAX_PER_CALLER) {
+    return fail(`Already waiting for ${RECEIPT_MAX_PER_CALLER} replies. Wait for one before asking for another.`);
+  }
+  return ok();
+}
+
+// One delivery path for send and spawn. Returns the reply data, or a failure (a receipt is dropped then).
+async function deliver(from, target, text, urgent, waitForReply) {
   const sender = from.name ? `"${from.name}" (id ${from.id})` : `id ${from.id}`;
-  const message =
-    `[Message from AIWeb session ${sender}, working in ${from.cwd}. ` +
-    `To answer, use the aiweb_send tool with to="${from.id}"; your normal reply is seen only by the user.]\n\n${body.message}`;
+  const howToAnswer = waitForReply
+    ? "Your reply at the end of this turn is passed back to the sender automatically; do not also send it with aiweb_send."
+    : `To answer, use the aiweb_send tool with to="${from.id}"; your normal reply is seen only by the user. ` +
+      "Answer only if the message asks for something; send no acknowledgements, thanks or status notes.";
+  const message = `[Message from AIWeb session ${sender}, working in ${from.cwd}. ${howToAnswer}]\n\n${text}`;
+  const receipt = waitForReply ? addReceipt(from, target) : null;
   // Ignored by an idle pi; a busy one queues it until it finishes (followUp) or its next step (steer).
-  const result = await target.send({ type: "prompt", message, streamingBehavior: body.urgent ? "steer" : "followUp" });
-  if (!result.success) return fail(result.error || "The target session did not accept the message");
-  from.sentMessages.push(now);
+  const result = await target.send({ type: "prompt", message, streamingBehavior: urgent ? "steer" : "followUp" });
+  if (!result.success) {
+    if (receipt) dropReceipt(receipt);
+    return fail(result.error || "The target session did not accept the message");
+  }
+  from.sentMessages.push(Date.now());
   console.log(`[${from.id}] sent a message to ${target.id}`);
   const disposition = result.data?.disposition === "started" ? "it started working on it" : "it was busy, so the message is queued";
-  return ok({ id: target.id, name: target.name, disposition });
+  return ok({ id: target.id, name: target.name, disposition, ...(receipt ? { receipt: true } : {}) });
+}
+
+async function sendAction(from, body) {
+  const found = findSession(body.to);
+  if (!found.success) return found;
+  const target = found.data;
+  if (target === from) return fail("That is this session itself");
+  const checked = checkOutgoing(from, body);
+  if (!checked.success) return checked;
+  return deliver(from, target, body.message, body.urgent, body.waitForReply);
+}
+
+// "~/x", an absolute path, or a path relative to the caller's folder; folderInRoot checks it later.
+function spawnFolder(from, folder) {
+  if (typeof folder !== "string" || !folder.trim()) return null;
+  const f = folder.trim();
+  return resolve(from.cwd, f === "~" || f.startsWith("~/") ? homedir() + f.slice(1) : f);
+}
+
+async function spawnAction(from, body) {
+  const dir = spawnFolder(from, body.folder);
+  if (!dir) return fail("Say which folder to work in");
+  const engine = body.engine ?? from.engine;
+  if (!ENGINES.includes(engine)) return fail("Unknown agent");
+  const checked = checkOutgoing(from, body);
+  if (!checked.success) return checked;
+  const created = createSession(dir, from.engine === "pi" ? from.auth : opts.auth, engine);
+  if (!created.success) return created;
+  const target = sessions.get(created.data.id);
+  if (typeof body.name === "string" && body.name.trim()) await target.send({ type: "set_session_name", name: body.name.trim() });
+  const sent = await deliver(from, target, body.message, false, body.waitForReply);
+  if (!sent.success) return fail(`Session ${target.id} was started but did not take the message: ${sent.error}`);
+  return ok({ ...sent.data, cwd: target.cwd, engine: target.engine });
+}
+
+// ---------- inspect: a read-only look at a session's latest messages ----------
+
+const cut = (text, max) => (text.length > max ? `${text.slice(0, max)}… [truncated]` : text);
+
+function blockText(b) {
+  if (b?.type === "text") return b.text || "";
+  if (b?.type === "toolCall") return `[tool call: ${b.name}]`;
+  return "";
+}
+
+function inspectMessage(m, maxChars) {
+  const role = m.role === "toolResult" ? "tool" : m.role;
+  if (!["user", "assistant", "tool"].includes(role)) return null;
+  const blocks = Array.isArray(m.content) ? m.content : [{ type: "text", text: String(m.content ?? "") }];
+  let text;
+  if (role === "tool") text = `[tool result: ${blocks.map(blockText).join("\n").slice(0, 200)}]`;
+  else text = cut(blocks.map(blockText).filter(Boolean).join("\n"), maxChars);
+  const time = Number.isFinite(m.timestamp) ? new Date(m.timestamp).toISOString() : null;
+  return { role, time, text };
+}
+
+async function inspectAction(from, body) {
+  const found = findSession(body.to);
+  if (!found.success) return found;
+  const target = found.data;
+  if (!target.child) return fail(`Session ${target.id} is not running`);
+  const res = await target.send({ type: "get_messages" });
+  if (!res?.success) return fail(res?.error || "Could not read the messages");
+  const all = res.data?.messages || [];
+  const maxChars = clamp(body.maxChars, INSPECT_CHARS);
+  const messages = all.slice(-clamp(body.count, INSPECT_COUNT)).map((m) => inspectMessage(m, maxChars)).filter(Boolean);
+  while (messages.length > 1 && JSON.stringify(messages).length > INSPECT_TOTAL_MAX_CHARS) messages.shift();
+  const info = target.info();
+  return ok({ id: target.id, name: target.name, engine: info.engine, busy: info.busy, running: info.running, total: all.length, messages });
+}
+
+export async function runAgentRequest(from, body) {
+  switch (body?.action) {
+    case "list":
+      return ok({ self: from.id, sessions: [...sessions.values()].map((s) => s.info()) });
+    case "send":
+      return sendAction(from, body);
+    case "inspect":
+      return inspectAction(from, body);
+    case "spawn":
+      return spawnAction(from, body);
+    default:
+      return fail("Unknown action");
+  }
 }
