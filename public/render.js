@@ -143,6 +143,7 @@ function renderAssistantBody(node, message) {
     if (stamp) meta.append(stamp);
     if (message.usage?.cost?.total) meta.append(el("span", "", `$${message.usage.cost.total.toFixed(4)}`));
     if (text.trim()) meta.append(copyButton(() => text));
+    if (text.trim() && canSpeak()) meta.append(speakButton(() => text));
     if (meta.childElementCount) node.append(meta);
   }
 }
