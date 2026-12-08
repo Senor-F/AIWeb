@@ -25,8 +25,8 @@ class Client:
 
     # ---------- blocking calls (use from worker threads) ----------
 
-    def _request(self, path, body, headers, timeout=120):
-        req = urllib.request.Request(self.s.base + path, data=body, method="POST")
+    def _request(self, path, body, headers, timeout=120, method="POST"):
+        req = urllib.request.Request(self.s.base + path, data=body, method=method)
         req.add_header("X-AIWeb-Token", self.s.token)
         for k, v in headers.items():
             req.add_header(k, v)
@@ -52,6 +52,11 @@ class Client:
         if not data.get("success"):
             raise CommandError(data.get("error") or "Command failed")
         return data.get("data")
+
+    def files(self, path, hidden=False):
+        """Folder listing like the web Files panel: {path, parent, dirs, files}."""
+        query = urllib.parse.urlencode({"path": path, **({"hidden": 1} if hidden else {})})
+        return self._request(f"/files?{query}", None, {}, 30, "GET")
 
     def upload(self, name, data):
         path = f"/upload?session={urllib.parse.quote(self.active or '')}"

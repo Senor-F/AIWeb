@@ -177,6 +177,17 @@ async function openFile(path) {
 const filesSheet = $("filesSheet");
 let filesAt = null;
 
+function addButton(path) {
+  const add = el("button", "sheet-add", "+");
+  add.type = "button";
+  add.title = add.ariaLabel = "Add path to message";
+  add.addEventListener("click", () => {
+    addPathToInput(path);
+    input.focus();
+  });
+  return add;
+}
+
 async function listFiles(path) {
   const params = new URLSearchParams({ path });
   if ($("filesHidden").checked) params.set("hidden", "1");
@@ -194,7 +205,7 @@ async function listFiles(path) {
     b.type = "button";
     b.append(el("span", "fname", d.name));
     b.addEventListener("click", () => listFiles(`${data.path}/${d.name}`).catch((err) => systemLine(err.message, true)));
-    li.append(b);
+    li.append(b, addButton(`${data.path}/${d.name}`));
     list.append(li);
   }
   for (const f of data.files) {
@@ -203,7 +214,7 @@ async function listFiles(path) {
     b.type = "button";
     b.append(el("span", "fname", f.name), el("span", "fmeta", `${humanSize(f.size)} · ${ago(f.modified)}`));
     b.addEventListener("click", () => openFile(`${data.path}/${f.name}`));
-    li.append(b);
+    li.append(b, addButton(`${data.path}/${f.name}`));
     list.append(li);
   }
   if (!data.dirs.length && !data.files.length) list.append(el("li", "empty", "This folder is empty."));

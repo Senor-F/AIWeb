@@ -24,6 +24,7 @@ class Actions:
             "rename": lambda: self.session() and self.rename(self.session()),
             "close-session": lambda: self.session() and self.close_session(self.session()),
             "toggle-sidebar": lambda: self.sidebar_toggle.set_active(not self.sidebar_toggle.get_active()),
+            "toggle-files": lambda: self.files_toggle.set_active(not self.files_toggle.get_active()),
             "text-bigger": lambda: self.text_size.step(1),
             "text-smaller": lambda: self.text_size.step(-1),
             "text-reset": lambda: self.text_size.step(0),
@@ -36,7 +37,7 @@ class Actions:
         billing.connect("activate", lambda _a, v: self.set_billing(v.get_string()))
         self.add_action(billing)
         app = self.get_application()
-        for name, keys in (("win.new-chat", ["<Control>n"]), ("win.new-session", ["<Control><Shift>n"]), ("win.toggle-sidebar", ["F9"]),
+        for name, keys in (("win.new-chat", ["<Control>n"]), ("win.new-session", ["<Control><Shift>n"]), ("win.toggle-sidebar", ["F9"]), ("win.toggle-files", ["F8"]),
             ("win.text-bigger", ["<Control>plus", "<Control>equal", "<Control>KP_Add"]),
             ("win.text-smaller", ["<Control>minus", "<Control>KP_Subtract"]),
             ("win.text-reset", ["<Control>0", "<Control>KP_0"]),

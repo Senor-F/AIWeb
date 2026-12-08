@@ -30,8 +30,9 @@
 - `native/aiweb_native/machines.py` | saved other machines (name, Tailscale/LAN address, token) in machines.json, address parsing | machine, selector, zerotier, remote, token
 - `native/aiweb_native/machine_actions.py` | Machine menu section, switching machines, add/edit/remove | machine, switch, menu, remote
 - `native/aiweb_native/settings.py` | env file (token, host, port), server probe, private server start | settings, token, env, probe
-- `native/aiweb_native/client.py` | HTTP commands, uploads, event stream thread, main-loop callbacks | client, command, events, sse, upload
-- `native/aiweb_native/window.py` | main window: header, model/thinking menus, session loading | window, header, model, thinking, activate
+- `native/aiweb_native/client.py` | HTTP commands, folder listing, uploads, event stream thread, main-loop callbacks | client, command, events, sse, upload
+- `native/aiweb_native/files_panel.py` | F8 right-side Files panel: lazy folder tree of the session folder, open file, + adds path, remembers open state | files, tree, F8, panel
+- `native/aiweb_native/window.py` | main window: header, Files toggle, model/thinking menus, session loading | window, header, model, thinking, activate
 - `native/aiweb_native/actions.py` | send/steer/stop, new chat, past chats, sessions, billing, files | send, steer, stop, billing, upload, rename
 - `native/aiweb_native/events.py` | server events and agent UI requests | events, handleEvent, ui request, confirm
 - `native/aiweb_native/chat.py` | chat log: messages, streaming, tool lines, auto-scroll | chat, render, stream, scroll
