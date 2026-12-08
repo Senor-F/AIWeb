@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Dependency-free MCP server (stdio, newline-delimited JSON-RPC) exposing the AIWeb agent tools to Claude Code.
 import { createInterface } from "node:readline";
-import { tools, callAgent } from "./agent-tools.mjs";
+import { tools, callAgent, GUIDE } from "./agent-tools.mjs";
 
 const url = process.env.AIWEB_AGENT_URL;
 const key = process.env.AIWEB_AGENT_KEY;
@@ -31,6 +31,7 @@ async function handle(msg) {
         protocolVersion: SUPPORTED.includes(params?.protocolVersion) ? params.protocolVersion : SUPPORTED[0],
         capabilities: { tools: {} },
         serverInfo: { name: "aiweb", version: "1.0.0" },
+        ...(active.length ? { instructions: GUIDE } : {}),
       });
     case "ping": return reply({});
     case "tools/list":
