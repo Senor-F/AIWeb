@@ -7,6 +7,7 @@
   <title>AIWeb</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="filetree.css">
 </head>
 <body>
   <aside id="drawer" class="drawer" aria-label="Sessions">
@@ -96,6 +97,17 @@
     </div>
   </div>
 
+  <aside id="filesPanel" class="files-panel" aria-label="Files" hidden>
+    <div class="files-head">
+      <h2>Files</h2>
+      <span id="treePath" class="path"></span>
+      <button type="button" id="treeRefresh" class="ghost small" aria-label="Refresh" title="Refresh">↻</button>
+      <button type="button" id="treeClose" class="ghost small">Close</button>
+    </div>
+    <label class="files-opts"><input type="checkbox" id="treeHidden"> Show hidden</label>
+    <ul id="fileTree" class="tree"></ul>
+  </aside>
+
   <div id="filesSheet" class="picker" hidden role="dialog" aria-modal="true" aria-labelledby="filesTitle">
     <div class="sheet">
       <div class="sheet-head">
@@ -176,6 +188,7 @@
   <script src="render.js"></script>
   <script src="sessions.js"></script>
   <script src="viewer.js"></script>
+  <script src="filetree.js"></script>
   <script src="stats.js"></script>
   <script src="app.js"></script>
   <script src="drop.js"></script>

@@ -32,7 +32,7 @@ import { exportUsage, setBudget, usageStart, usageSummary } from "./usage-store.
 // ---------- HTTP ----------
 
 const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
-const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/app.js", "/timestamps.js", "/drop.js", "/stats.js", "/style.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
+const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/filetree.js", "/app.js", "/timestamps.js", "/drop.js", "/stats.js", "/style.css", "/filetree.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
 
 // This machine's usage plus every reachable peer's (see peers.mjs), as one Stats page.
 async function combinedStats() {

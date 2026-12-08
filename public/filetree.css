@@ -1,0 +1,22 @@
+/* Persistent right-side file tree panel (wide screens only); see filetree.js. */
+.files-panel {
+  position: fixed; top: 0; right: 0; bottom: 0; width: 300px; z-index: 20;
+  display: flex; flex-direction: column;
+  background: var(--panel); border-left: 1px solid var(--line);
+}
+.files-panel[hidden] { display: none; }
+.files-head { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.files-head h2 { margin: 0; font-size: 1rem; }
+.files-head .path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: .8rem; }
+.files-opts { padding: 4px 10px; border-bottom: 1px solid var(--line); font-size: .85rem; color: var(--muted); }
+.tree { list-style: none; margin: 0; padding: 4px 0; overflow-y: auto; flex: 1; font-size: .9rem; }
+.tree ul { list-style: none; margin: 0; padding: 0; }
+.tree-row { display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px calc(8px + var(--depth, 0) * 14px); }
+.tree-row:hover, .tree-row:focus-within { background: var(--line); }
+.tree-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; background: none; border: 0; padding: 2px 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tree-main .fname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tree-add { background: none; border: 0; color: var(--accent); font: inherit; cursor: pointer; padding: 0 6px; visibility: hidden; }
+.tree-row:hover .tree-add, .tree-row:focus-within .tree-add { visibility: visible; }
+.tree-note { color: var(--muted); font-size: .85rem; padding: 2px 6px 2px calc(24px + var(--depth, 0) * 14px); }
+@media (min-width: 1000px) { body.files-open { padding-right: 300px; } }
+@media (max-width: 999px) { .files-panel { display: none !important; } }

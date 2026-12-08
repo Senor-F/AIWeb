@@ -75,6 +75,7 @@ function setCwd(path) {
   cwd = path;
   recentFolders.add(path);
   $("folderPath").textContent = shortPath(path);
+  document.dispatchEvent(new CustomEvent("aiweb:cwd", { detail: path }));
 }
 
 async function refreshState() {

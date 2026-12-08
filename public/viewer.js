@@ -212,6 +212,7 @@ async function listFiles(path) {
 }
 
 $("filesBtn").addEventListener("click", async () => {
+  if (window.fileTreeToggle?.()) return;
   try {
     await listFiles(cwd);
     filesSheet.hidden = false;
