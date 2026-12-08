@@ -1,5 +1,6 @@
 """The chat log: messages, streaming replies and tool lines for one session at a time."""
 
+import re
 import time
 
 from gi.repository import GLib, Gtk
@@ -17,6 +18,7 @@ class ChatView(Gtk.ScrolledWindow):
         self.local = True  # files named in the chat are on this computer
         self.tools = {}  # toolCallId -> ToolRow
         self.stream = None  # {"node": Box, "blocks": {index: (kind, widget, text)}}
+        self.last_error = None  # red line of the last failed attempt, folded by retry_note when pi retries
         self._stick = True
         self._follow_queued = False
         self._render_queued = False
@@ -55,9 +57,24 @@ class ChatView(Gtk.ScrolledWindow):
             self.box.remove(child)
         self.tools.clear()
         self.stream = None
+        self.last_error = None
 
     def system(self, text, error=False):
         self.box.append(label(text, ["system", "error"] if error else ["system"]))
+
+    def retry_note(self, e):
+        """pi retries some provider errors by itself: fold the failed attempt's red line into one grey note
+        (errors that end the turn stay red; retried attempts are left out of get_messages)."""
+        err = e.get("errorMessage") or ""
+        red = self.last_error
+        if red is not None and red.get_text() == err and (node := red.get_parent()) is not None:
+            node.remove(red)
+            if node.get_first_child() is None and node.get_parent() is self.box:
+                self.box.remove(node)
+        self.last_error = None
+        self.system(retry_text(e))
+        if err:
+            self.box.get_last_child().set_tooltip_text(err)
 
     def placeholder(self, text, button_label, on_click):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, valign=Gtk.Align.CENTER, vexpand=True)
@@ -115,7 +132,8 @@ class ChatView(Gtk.ScrolledWindow):
                     row = self._tool(c.get("id"), c.get("name"), c.get("arguments"))
                 node.append(row)
         if message.get("stopReason") == "error" and message.get("errorMessage"):
-            node.append(label(message["errorMessage"], ["system", "error"]))
+            self.last_error = label(message["errorMessage"], ["system", "error"])
+            node.append(self.last_error)
         if message.get("stopReason") == "aborted":
             node.append(label("Stopped.", ["system"]))
         self._meta(node, message)
@@ -210,6 +228,22 @@ class ChatView(Gtk.ScrolledWindow):
             self.stream_start(message)
         self.fill_assistant(self.stream["node"], message, self.stream["times"])
         self.stream = None
+
+
+def retry_text(e):
+    err = e.get("errorMessage") or ""
+    if re.search(r"ECONNRESET|connection error|socket hang up|ETIMEDOUT|terminated", err, re.I):
+        what = "Connection reset"
+    elif re.search(r"overloaded|\b529\b", err, re.I):
+        what = "Provider overloaded"
+    elif re.search(r"\b429\b|rate.?limit", err, re.I):
+        what = "Rate limited"
+    else:
+        what = "Provider error"
+    attempt = ""
+    if e.get("attempt"):
+        attempt = f" (attempt {e['attempt']}" + (f" of {e['maxAttempts']}" if e.get("maxAttempts") else "") + ")"
+    return f"{what}, retrying{attempt}…"
 
 
 def thinking_title(start_ms, end_ms, live=False):

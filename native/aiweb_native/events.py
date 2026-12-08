@@ -65,8 +65,7 @@ class Events:
         elif kind == "compaction_end":
             self.chat.system("Compaction stopped." if e.get("aborted") else "Conversation compacted.")
         elif kind == "auto_retry_start":
-            attempt = f" (attempt {e['attempt']})" if e.get("attempt") else ""
-            self.chat.system(f"Provider error, retrying{attempt}…")
+            self.chat.retry_note(e)
         elif kind == "aiweb_notice":
             self.chat.system(e.get("text", ""), bool(e.get("error")))
         elif kind == "extension_error":

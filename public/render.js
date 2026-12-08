@@ -18,6 +18,25 @@ function systemLine(text, isError) {
   scrollToEnd(stick);
 }
 
+// pi retries some provider errors (connection resets, overload) by itself: the failed attempt's red line is folded
+// into one grey note. Errors that end the turn stay red. Retried attempts are left out of get_messages, so a
+// reloaded chat never shows them.
+function retryNote(e) {
+  const red = [...log.querySelectorAll(".msg.system.error")].pop();
+  if (red && red.textContent === e.errorMessage) {
+    const node = red.parentElement;
+    red.remove();
+    if (node !== log && node.classList.contains("assistant") && !node.childElementCount) node.remove();
+  }
+  const err = e.errorMessage || "";
+  const what = /ECONNRESET|connection error|socket hang up|ETIMEDOUT|terminated/i.test(err) ? "Connection reset"
+    : /overloaded|\b529\b/i.test(err) ? "Provider overloaded"
+    : /\b429\b|rate.?limit/i.test(err) ? "Rate limited" : "Provider error";
+  const attempt = e.attempt ? ` (attempt ${e.attempt}${e.maxAttempts ? ` of ${e.maxAttempts}` : ""})` : "";
+  systemLine(`${what}, retrying${attempt}…`);
+  if (err) log.lastElementChild.title = err;
+}
+
 function contentText(content) {
   if (typeof content === "string") return content;
   return (content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
@@ -291,7 +310,7 @@ function handleEvent(e) {
       systemLine(e.aborted ? "Compaction stopped." : "Conversation compacted.");
       break;
     case "auto_retry_start":
-      systemLine(`Provider error, retrying${e.attempt ? ` (attempt ${e.attempt})` : ""}…`);
+      retryNote(e);
       break;
     case "thinking_level_changed":
       thinkingSelect.value = e.level;
