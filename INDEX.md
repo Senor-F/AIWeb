@@ -7,7 +7,8 @@
 - `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
 - `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
-- `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, agent, create, close
+- `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
+- `agent-api.mjs` | /agent endpoint actions for a session's own key: list sessions, send messages | agent, message, send, list, key, rate limit
 - `pi-session.mjs` | one `pi --mode rpc` process: start/restart, commands, history, billing switch | pi, rpc, Session, restart, checkAuth
 - `history.mjs` | past pi chats in the session folder | history, past chats, jsonl
 - `claude-session.mjs` | Claude Code session: stream-json to pi-style events, transcript reading | claude, transcript, resume, timestamp
