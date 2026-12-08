@@ -161,6 +161,7 @@ const sessionLabel = (s) => s.name || folderName(s.cwd);
 function onSessions(e) {
   sessions = e.sessions;
   stoppedNames = e.stopped || [];
+  machineNames = e.machines || [];
   if (e.max) maxSessions = e.max;
   if (e.auth) authStatus = e.auth;
   if (!activeSession()) activeId = sessions[0]?.id ?? null;

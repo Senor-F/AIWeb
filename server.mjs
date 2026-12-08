@@ -10,7 +10,7 @@ import { basename, extname, join } from "node:path";
 import { ALLOWED_COMMANDS, AUTH_MODES, PUBLIC_DIR, fail, ok, opts, token } from "./config.mjs";
 import { applySticky, assignSlot, rememberChat, rememberName } from "./names.mjs";
 import { addDownload, fileInRoot, folderInRoot, listFiles, listFolders, sendDownload, sendFile } from "./files.mjs";
-import { mentionAction, runAgentRequest, sessionByAgentKey } from "./agent-api.mjs";
+import { mentionAction, peerMessageAction, runAgentRequest, sessionByAgentKey } from "./agent-api.mjs";
 import { hostOk, readBody, readRawBody, send, tokenOk } from "./http-util.mjs";
 import {
   authStatus,
@@ -28,6 +28,7 @@ import {
   sessionsRecord,
 } from "./sessions.mjs";
 import { saveUpload } from "./uploads.mjs";
+import { acceptPeerList } from "./peer-messages.mjs";
 import { askPeers, machineName } from "./peers.mjs";
 import { exportUsage, setBudget, usageStart, usageSummary } from "./usage-store.mjs";
 
@@ -57,6 +58,12 @@ async function runCommand(command) {
     // The credits belong to the account, so every machine keeps the same budget.
     if (!command.fromPeer) await askPeers({ type: "aiweb_set_budget", amount: command.amount, since: command.since, updated, fromPeer: true });
     return ok();
+  }
+  if (command.type === "aiweb_peer_message") return peerMessageAction(command);
+  if (command.type === "aiweb_peer_list") {
+    const accepted = acceptPeerList(command);
+    const slim = ({ id, name, engine, cwd, busy, running }) => ({ id, name, engine, cwd, busy, running });
+    return accepted.success ? ok({ sessions: [...sessions.values()].map((s) => slim(s.info())) }) : accepted;
   }
   if (command.type === "aiweb_check_auth") {
     await refreshAuthStatus();

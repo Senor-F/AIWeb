@@ -11,6 +11,7 @@ import {
 import { addReceipt, dropReceipt, receiptCount } from "./receipts.mjs";
 import { rememberName } from "./names.mjs";
 import { createSession, sessions } from "./sessions.mjs";
+import { acceptPeerMessage, peerHeader, peerSessions, relayMessage, splitAddress } from "./peer-messages.mjs";
 import { stoppedByName, stoppedList, wake } from "./wake.mjs";
 
 // ---------- messages between sessions ----------
@@ -88,13 +89,34 @@ async function deliver(from, target, text, urgent, waitForReply, woken = "") {
   return ok({ ...sent.data, ...(receipt ? { receipt: true } : {}) });
 }
 
+// A target that is not on this machine: "name@machine" (checked after the local lookup). null when `to` has no @machine part.
+function remoteAddress(found, to) {
+  return !found.success && found.error.startsWith("No session") ? splitAddress(to) : null;
+}
+
+// A message relayed from another machine (aiweb_peer_message): delivered through the local path.
+export async function peerMessageAction(cmd) {
+  const accepted = acceptPeerMessage(cmd);
+  if (!accepted.success) return accepted;
+  const found = findTarget(cmd.to);
+  if (!found.success) return found;
+  const sender = { id: `${cmd.from.machine}:${cmd.from.id}` };
+  const ready = await wake(sender, found.data);
+  if (!ready.success) return ready;
+  const sent = await push(ready.data.session, `${peerHeader(cmd)}\n\n${cmd.message}`, Boolean(cmd.urgent) && !cmd.user, ready.data.note);
+  if (sent.success) console.log(`[${sender.id}] message from another machine to ${ready.data.session.id}`);
+  return sent;
+}
+
 // The user typed "@name text" in session `from`'s chat: same delivery, but the sender is the user.
 export async function mentionAction(from, to, text) {
   const found = findTarget(to);
-  if (!found.success) return found;
-  if (found.data === from) return fail("That is this session itself");
   if (typeof text !== "string" || !text.trim()) return fail("Empty message");
   if (text.length > AGENT_MESSAGE_MAX_CHARS) return fail(`Message longer than ${AGENT_MESSAGE_MAX_CHARS} characters`);
+  const addr = remoteAddress(found, to);
+  if (addr) return relayMessage(addr, from, text, false, true);
+  if (!found.success) return found;
+  if (found.data === from) return fail("That is this session itself");
   const who = from.name ? `"${from.name}" (id ${from.id})` : `id ${from.id}`;
   const header = `[Message from the user, typed in the chat of AIWeb session ${who}. Answer it normally; the user reads your reply here.]`;
   const ready = await wake(from, found.data);
@@ -107,10 +129,17 @@ export async function mentionAction(from, to, text) {
 
 async function sendAction(from, body) {
   const found = findTarget(body.to);
-  if (!found.success) return found;
+  const addr = remoteAddress(found, body.to);
+  if (addr && body.waitForReply) return fail("waitForReply does not work across machines; send without it and the answer arrives as a new message");
+  if (!addr && !found.success) return found;
   if (found.data === from) return fail("That is this session itself");
   const checked = checkOutgoing(from, body);
   if (!checked.success) return checked;
+  if (addr) {
+    const sent = await relayMessage(addr, from, body.message, body.urgent);
+    if (sent.success) from.sentMessages.push(Date.now());
+    return sent;
+  }
   const ready = await wake(from, found.data);
   if (!ready.success) return ready;
   return deliver(from, ready.data.session, body.message, body.urgent, body.waitForReply, ready.data.note);
@@ -181,7 +210,7 @@ async function inspectAction(from, body) {
 export async function runAgentRequest(from, body) {
   switch (body?.action) {
     case "list":
-      return ok({ self: from.id, sessions: [...sessions.values()].map((s) => s.info()), stopped: stoppedList() });
+      return ok({ self: from.id, sessions: [...sessions.values()].map((s) => s.info()), stopped: stoppedList(), machines: await peerSessions() });
     case "send":
       return sendAction(from, body);
     case "inspect":

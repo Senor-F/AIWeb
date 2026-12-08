@@ -7,6 +7,7 @@ import { folderInRoot } from "./files.mjs";
 import { applySticky, assignSlot, rememberChat, stoppedNames } from "./names.mjs";
 import { Session, checkAuth } from "./pi-session.mjs";
 import { onSessionGone, onTurnEnded } from "./receipts.mjs";
+import { messagingPeers } from "./peers.mjs";
 
 // ---------- billing status ----------
 
@@ -46,7 +47,7 @@ export function stoppedSessions() {
 
 export function sessionsRecord() {
   const stopped = stoppedSessions().map(({ name, cwd, engine }) => ({ name, cwd, engine }));
-  return { type: "aiweb_sessions", sessions: [...sessions.values()].map((s) => s.info()), stopped, max: opts.max, auth: authStatus };
+  return { type: "aiweb_sessions", sessions: [...sessions.values()].map((s) => s.info()), stopped, machines: messagingPeers().map((p) => p.name), max: opts.max, auth: authStatus };
 }
 export function publishSessions() {
   broadcast(sessionsRecord());

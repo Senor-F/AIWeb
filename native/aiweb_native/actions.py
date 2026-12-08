@@ -56,6 +56,11 @@ class Actions:
             m = re.match(r"@" + re.escape(key) + r"[\s:,]\s*[:,]?\s*(\S[\s\S]*)$", text, re.IGNORECASE)
             if m:
                 return s, m.group(1).strip()
+        for machine in self.machines:  # "@Bee@Deck text": a session on a machine that takes messages
+            m = re.match(r"@([^\n]+?)@" + re.escape(machine) + r"(?=[\s:,])[\s:,]*(\S[\s\S]*)$", text, re.IGNORECASE)
+            if m:
+                to = f"{m.group(1).strip()}@{machine}"
+                return {"id": to, "name": to}, m.group(2).strip()
         return None
 
     def send_mention(self, target, message):

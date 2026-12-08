@@ -10,6 +10,7 @@
 - `names.mjs` | sticky session names per folder and slot (names.json: name, engine, auth, last chat), re-applied after new chat, resume, restart; stopped names | name, rename, sticky, slot, names.json, chat, stopped
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
 - `wake.mjs` | wakes a stopped session (exited process, or closed but named) before a message is delivered | wake, stopped, resume, restart, mention
+- `peer-messages.mjs` | session messages across machines (name@machine): address split, relay to a peer, remote session list, receiver checks and header | machine, peer, name@machine, cross-machine, relay
 - `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions; mentionAction for the user's @-mention | agent, message, send, list, inspect, spawn, key, rate limit, mention
 - `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end
 - `agent-tools.mjs` | shared aiweb_* tool definitions (descriptions, schemas, request bodies, result text) for pi and Claude Code | tools, aiweb_send, inspect, spawn, etiquette
@@ -46,7 +47,7 @@
 - `native/aiweb_native/stats.py` | Usage & stats window (sidebar button): plan limits, API budget, session context, totals; Refresh/F5 | stats, usage, budget, limits, context
 - `native/aiweb_native/style.css` | native app styles | css, style, theme
 - `pi-usage.ts` | pi extension: logs each reply (tokens, cost, plan/API) and Claude plan limit headers for the Stats page; symlink into pi's extensions/ to count terminal pi | usage, tokens, cost, limits, ratelimit, budget
-- `peers.mjs` | other AIWeb machines for combined stats (<config dir>/aiweb/peers.json: name, url, token), asks them in parallel | peers, machines, combined, unified, deck
+- `peers.mjs` | other AIWeb machines for combined stats (<config dir>/aiweb/peers.json: name, url, token, messages), asks them in parallel; messagingPeers, sendToPeer | peers, machines, combined, unified, deck, messages
 - `usage-store.mjs` | usage log and plan limits on disk (<data dir>/aiweb/usage), totals per period/model/day, API credit budget | usage, stats, totals, budget, ledger
 - `claude-usage.mjs` | Claude Code session usage: per-turn log lines, context %, rate_limit_event to plan limits | claude, usage, context, limits
 - `pi-bridge.ts` | pi extension: registers the aiweb_* tools from agent-tools.mjs | bridge, agent, message other session

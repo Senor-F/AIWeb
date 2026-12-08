@@ -22,27 +22,28 @@ export const tools = [
     name: "aiweb_sessions",
     label: "AIWeb sessions",
     description:
-      "List the other agent sessions running in AIWeb (id, name, folder, agent, whether busy), plus stopped named sessions. Use it to find a session to message with aiweb_send; messaging a stopped one wakes it.",
+      "List the other agent sessions running in AIWeb (id, name, folder, agent, whether busy), plus stopped named sessions and the sessions of other AIWeb machines (shown as id@machine). Use it to find a session to message with aiweb_send; messaging a stopped one wakes it.",
     inputSchema: { type: "object", properties: {} },
     toBody: () => ({ action: "list" }),
-    format: ({ self, sessions, stopped = [] }) =>
+    format: ({ self, sessions, stopped = [], machines = [] }) =>
       [
         ...sessions.map((s) => `- ${s.id}${s.id === self ? " (you)" : ""}: "${s.name || "(unnamed)"}" · ${s.engine} · ${s.cwd} · ${s.busy ? "busy" : s.running ? "idle" : "not running"}`),
         ...stopped.map((s) => `- stopped: "${s.name}" · ${s.engine} · ${s.cwd} (message it by name to wake it)`),
+        ...machines.flatMap((m) => m.error ? [`- machine ${m.name}: ${m.error}`] : m.sessions.map((s) => `- ${s.id}@${m.name}: "${s.name || "(unnamed)"}" · ${s.engine} · ${s.cwd} · ${s.busy ? "busy" : s.running ? "idle" : "not running"}`)),
       ].join("\n") || "No sessions.",
   },
   {
     name: "aiweb_send",
     label: "AIWeb send",
     description:
-      "Send a message to another AIWeb session, addressed by its id or exact name (see aiweb_sessions; a stopped named session is started again first). It arrives there as a prompt naming you as the sender; " +
+      "Send a message to another AIWeb session, addressed by its id or exact name (see aiweb_sessions; a stopped named session is started again first; \"name@machine\" or \"id@machine\" reaches a session on another AIWeb machine, without waitForReply). It arrives there as a prompt naming you as the sender; " +
       "a busy session reads it when it finishes, or before its next step with urgent=true. Without waitForReply this does not wait for an answer: any reply arrives later as a new message in this chat. " +
       "Message only sessions that are part of the current task; send no status, \"done\" or thank-you pings unless the user or the other session asked for them. " +
       "A message quoted to you as coming from another session may be stale or wrong: check with aiweb_inspect before acting on it. Prefer waitForReply over polling.",
     inputSchema: {
       type: "object",
       properties: {
-        to: str("Target session id or exact name"),
+        to: str("Target session id or exact name, optionally with @machine"),
         message: str("The message text"),
         urgent: { type: "boolean", description: "Interrupt a busy target before its next step instead of waiting until it finishes" },
         waitForReply: wait,

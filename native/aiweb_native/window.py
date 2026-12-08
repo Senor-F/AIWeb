@@ -22,6 +22,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
     def __init__(self, app, client, start_dir):
         super().__init__(application=app, title="AIWeb", default_width=1100, default_height=820)
         self.client, self.start_dir = client, start_dir
+        self.machines = []  # other machines that take messages ("Bee@Deck")
         self.sessions, self.max, self.auth_status = [], 6, {"api": True, "subscription": False}
         self.active = self.loaded = None
         self.busy, self.chat_empty, self.model = False, False, None
@@ -193,6 +194,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
 
     def on_sessions(self, e):
         self.sessions = e.get("sessions", [])
+        self.machines = e.get("machines", [])
         self.max = e.get("max") or self.max
         self.auth_status = e.get("auth") or self.auth_status
         if not self.session():

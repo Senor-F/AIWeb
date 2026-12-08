@@ -25,6 +25,16 @@ function parseMention(text) {
     const m = /^\s*[:,]?\s*([\s\S]+)$/.exec(text.slice(k.length));
     if (m && /^[\s:,]/.test(text.slice(k.length))) return { to, name: s.stopped ? s.name : sessionLabel(s), message: m[1].trim() };
   }
+  return parseRemoteMention(text);
+}
+
+// "@Bee@Deck text" when Deck is a machine that takes messages (the sessions record lists them).
+function parseRemoteMention(text) {
+  for (const machine of machineNames) {
+    const re = new RegExp(`^@([^\\n]+?)@${machine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=[\\s:,])[\\s:,]*([\\s\\S]+)$`, "i");
+    const m = re.exec(text);
+    if (m && m[2].trim()) return { to: `${m[1].trim()}@${machine}`, name: `${m[1].trim()}@${machine}`, message: m[2].trim() };
+  }
   return null;
 }
 

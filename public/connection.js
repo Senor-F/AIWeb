@@ -9,6 +9,7 @@ let model = null;
 let pendingImages = [];
 let cwd = "";
 let sessions = [];
+let machineNames = []; // other machines that take messages ("Bee@Deck" in the @-mention)
 let stoppedNames = []; // named sessions that are not open: [{ name, cwd, engine }], for the @-mention list
 let maxSessions = 6;
 let activeId = store.get("aiweb-active");
