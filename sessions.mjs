@@ -4,6 +4,7 @@
 import { ClaudeSession } from "./claude-session.mjs";
 import { AUTH_MODES, ENGINES, fail, ok, opts } from "./config.mjs";
 import { folderInRoot } from "./files.mjs";
+import { applySticky, assignSlot } from "./names.mjs";
 import { Session, checkAuth } from "./pi-session.mjs";
 import { onSessionGone, onTurnEnded } from "./receipts.mjs";
 
@@ -61,6 +62,14 @@ export function newSession(dir, engine, auth) {
   return engine === "claude" ? new ClaudeSession(dir, hooks, claudeSettings()) : new Session(dir, auth, hooks);
 }
 
+// Registers and starts a session, with its slot and sticky name.
+export function addSession(session) {
+  assignSlot(session, sessions.values());
+  sessions.set(session.id, session);
+  session.start();
+  applySticky(session);
+}
+
 export function createSession(path, auth = opts.auth, engine = opts.engine) {
   if (sessions.size >= opts.max) return fail(`At most ${opts.max} sessions can run at once. Close one first.`);
   if (!ENGINES.includes(engine)) return fail("Unknown agent");
@@ -68,8 +77,7 @@ export function createSession(path, auth = opts.auth, engine = opts.engine) {
   const dir = folderInRoot(path);
   if (!dir) return fail("Folder not found or outside the allowed area");
   const session = newSession(dir, engine, auth);
-  sessions.set(session.id, session);
-  session.start();
+  addSession(session);
   return ok(session.info());
 }
 

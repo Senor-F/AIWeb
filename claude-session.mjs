@@ -7,6 +7,7 @@ import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { ClaudeUsage } from "./claude-usage.mjs";
 import { AIWEB_MCP, agentUrl } from "./config.mjs";
+import { applySticky } from "./names.mjs";
 import { spawnTool } from "./spawn-util.mjs";
 
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude");
@@ -368,6 +369,7 @@ export class ClaudeSession {
         this.messages = [];
         this.name = "";
         await this.restart();
+        await applySticky(this);
         return ok({ cancelled: false });
       case "get_state":
         return ok({
@@ -473,6 +475,7 @@ export class ClaudeSession {
     this.messages = t.messages;
     this.name = t.title === "(empty chat)" ? "" : t.title;
     await this.restart();
+    await applySticky(this);
     return ok({ cancelled: false });
   }
 }

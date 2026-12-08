@@ -7,6 +7,7 @@
 - `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
 - `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
+- `names.mjs` | sticky session names per folder and slot (names.json), re-applied after new chat, resume, restart | name, rename, sticky, slot, names.json
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
 - `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions | agent, message, send, list, inspect, spawn, key, rate limit
 - `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end

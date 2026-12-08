@@ -3,6 +3,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { applySticky } from "./names.mjs";
 import { COMMAND_TIMEOUT_MS, PI_BRIDGE, PI_USAGE, agentUrl, fail, ok, opts } from "./config.mjs";
 import { USAGE_DIR } from "./usage-store.mjs";
 import { listPiHistory } from "./history.mjs";
@@ -86,7 +87,10 @@ export class Session {
       this.hooks.gone(this, "exited");
       if (!this.hooks.isShuttingDown() && !this.closing) {
         this.hooks.broadcast({ type: "aiweb_status", sid: this.id, status: "pi_exited", code, signal });
-        this.restartTimer = setTimeout(() => this.start(), 2000);
+        this.restartTimer = setTimeout(() => {
+          this.start();
+          applySticky(this); // the restarted pi opens a new chat
+        }, 2000);
       }
       this.hooks.publish();
     });
@@ -198,6 +202,7 @@ export class Session {
       const state = await this.send({ type: "get_state" });
       this.name = state.data?.sessionName || "";
       this.hooks.publish();
+      await applySticky(this);
     }
     return result;
   }
@@ -211,6 +216,7 @@ export class Session {
     this.auth = auth;
     this.start();
     if (file && existsSync(file)) await this.send({ type: "switch_session", sessionPath: file });
+    await applySticky(this);
     this.hooks.publish();
   }
 }

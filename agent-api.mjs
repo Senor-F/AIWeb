@@ -9,6 +9,7 @@ import {
   INSPECT_CHARS, INSPECT_COUNT, INSPECT_TOTAL_MAX_CHARS, RECEIPT_MAX_PER_CALLER, fail, ok, opts,
 } from "./config.mjs";
 import { addReceipt, dropReceipt, receiptCount } from "./receipts.mjs";
+import { rememberName } from "./names.mjs";
 import { createSession, sessions } from "./sessions.mjs";
 
 // ---------- messages between sessions ----------
@@ -98,7 +99,10 @@ async function spawnAction(from, body) {
   const created = createSession(dir, from.engine === "pi" ? from.auth : opts.auth, engine);
   if (!created.success) return created;
   const target = sessions.get(created.data.id);
-  if (typeof body.name === "string" && body.name.trim()) await target.send({ type: "set_session_name", name: body.name.trim() });
+  if (typeof body.name === "string" && body.name.trim()) {
+    rememberName(target, body.name.trim()); // an explicit name sticks like a rename
+    await target.send({ type: "set_session_name", name: body.name.trim() });
+  }
   const sent = await deliver(from, target, body.message, false, body.waitForReply);
   if (!sent.success) return fail(`Session ${target.id} was started but did not take the message: ${sent.error}`);
   return ok({ ...sent.data, cwd: target.cwd, engine: target.engine });

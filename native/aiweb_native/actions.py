@@ -193,7 +193,7 @@ class Actions:
         def done(name):
             clean = " ".join((name or "").split())[:80]
             if clean and clean != s.get("name"):
-                self.client.send({"type": "set_session_name", "name": clean, "session": s["id"]}, None, self.error)
+                self.client.send({"type": "set_session_name", "name": clean, "keep": True, "session": s["id"]}, None, self.error)
 
         dialogs.ask_text(self, "Session name", s.get("name") or "", done)
 

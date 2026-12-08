@@ -270,7 +270,7 @@ async function renameSession(s) {
   const clean = (name || "").replace(/\s+/g, " ").trim().slice(0, 80);
   if (!clean || clean === s.name) return;
   try {
-    await command({ type: "set_session_name", name: clean, session: s.id });
+    await command({ type: "set_session_name", name: clean, keep: true, session: s.id });
   } catch (err) {
     systemLine(err.message, true);
   }

@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { basename, extname, join } from "node:path";
 import { ALLOWED_COMMANDS, AUTH_MODES, PUBLIC_DIR, fail, ok, opts, token } from "./config.mjs";
+import { applySticky, assignSlot, rememberName } from "./names.mjs";
 import { addDownload, fileInRoot, folderInRoot, listFiles, listFolders, sendDownload, sendFile } from "./files.mjs";
 import { runAgentRequest, sessionByAgentKey } from "./agent-api.mjs";
 import { hostOk, readBody, readRawBody, send, tokenOk } from "./http-util.mjs";
@@ -16,6 +17,7 @@ import {
   beginShutdown,
   clients,
   closeSession,
+  addSession,
   createSession,
   newSession,
   openFilesExcept,
@@ -70,6 +72,8 @@ async function runCommand(command) {
       const dir = folderInRoot(rest.path);
       if (!dir) return fail("Folder not found or outside the allowed area");
       await session.moveTo(dir);
+      assignSlot(session, sessions.values());
+      await applySticky(session);
       return ok(session.info());
     }
     case "aiweb_set_auth":
@@ -83,11 +87,16 @@ async function runCommand(command) {
       return session.resume(rest.file, await openFilesExcept(session));
   }
   if (!ALLOWED_COMMANDS.has(rest.type)) return fail("Command not allowed");
+  if (rest.type === "set_session_name") {
+    if (rest.keep) rememberName(session, rest.name);
+    delete rest.keep;
+  }
   const result = await session.send(rest);
   if (session.engine === "pi" && rest.type === "new_session" && result.success) {
     // A fresh chat has no name yet; keep the session list in step.
     const state = await session.send({ type: "get_state" });
     session.name = state.data?.sessionName || "";
+    await applySticky(session);
     publishSessions();
   }
   return result;
@@ -225,9 +234,7 @@ process.on("SIGTERM", shutdown);
 
 server.listen(opts.port, opts.host, () => {
   refreshAuthStatus();
-  const first = newSession(opts.cwd, opts.engine, opts.auth);
-  sessions.set(first.id, first);
-  first.start();
+  addSession(newSession(opts.cwd, opts.engine, opts.auth));
   const shownHost = opts.host === "0.0.0.0" ? "localhost" : opts.host;
   console.log(`AIWeb ready: http://${shownHost}:${opts.port}/#t=${token}`);
 });
