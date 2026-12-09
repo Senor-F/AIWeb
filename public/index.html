@@ -24,6 +24,13 @@
     <button type="button" id="statsBtn" class="ghost wide">Usage &amp; stats</button>
     <button type="button" id="appMachine" class="ghost wide" hidden>Machine…</button>
     <button type="button" id="appSettings" class="ghost wide" hidden>Notifications…</button>
+    <div id="notifySection" class="history" hidden>
+      <label class="hidden-toggle"><input type="checkbox" id="notifyMaster"> Notifications</label>
+      <label class="hidden-toggle"><input type="checkbox" id="notifyKind-reply"> Finished replies</label>
+      <label class="hidden-toggle"><input type="checkbox" id="notifyKind-message"> Messages from sessions</label>
+      <label class="hidden-toggle"><input type="checkbox" id="notifyKind-question"> Questions</label>
+      <p id="notifyHint" class="muted-note" hidden></p>
+    </div>
   </aside>
   <div id="scrim" class="scrim" hidden></div>
 
@@ -187,6 +194,7 @@
   <script src="connection.js"></script>
   <script src="render.js"></script>
   <script src="sessions.js"></script>
+  <script src="notify.js"></script>
   <script src="viewer.js"></script>
   <script src="filetree.js"></script>
   <script src="stats.js"></script>

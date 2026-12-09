@@ -64,6 +64,10 @@ export function findBrowser(dataDir, override) {
 // Flags for one app window with its own profile, so it never mixes with the user's browsing
 // and the browser process lives exactly as long as the window.
 export function appArgs(browser, url) {
+  // Notifications need a secure context; Chromium only trusts localhost by itself, so a LAN/remote
+  // http: origin is declared secure for this window's own profile.
+  const u = new URL(url);
+  const lan = u.protocol === "http:" && !["localhost", "127.0.0.1", "[::1]"].includes(u.hostname);
   return [
     ...browser.args,
     `--app=${url}`,
@@ -71,6 +75,7 @@ export function appArgs(browser, url) {
     "--class=AIWeb", // Linux window class, matched by the desktop entry's StartupWMClass
     "--no-first-run",
     "--no-default-browser-check",
+    ...(lan ? [`--unsafely-treat-insecure-origin-as-secure=${u.origin}`] : []),
   ];
 }
 

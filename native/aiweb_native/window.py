@@ -12,6 +12,7 @@ from .composer import Composer
 from .events import Events
 from .files_panel import FilesPanel, remembered_open
 from .machine_actions import MachineActions
+from .notify import Notifier
 from .sidebar import Sidebar, session_label, short_path
 from .widgets import label
 
@@ -29,6 +30,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.model_keys, self.syncing = [], False
         self.stats_win = None
         self.text_size = TextSize()
+        self.notifier = Notifier(self)
         self._build_header()
         self.chat = ChatView()
         self.composer = Composer(self.send_message, self.stop, self.add_files)
@@ -95,6 +97,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         view.append("Smaller text (Ctrl −)", "win.text-smaller")
         view.append("Normal text size (Ctrl 0)", "win.text-reset")
         menu.append_section(None, view)
+        menu.append_section("Notifications", self.notifier.install_actions())
         bar.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu"))
         self.thinking = Gtk.DropDown.new_from_strings([])
         self.thinking.set_tooltip_text("Thinking level")
@@ -227,6 +230,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
     def activate(self, sid):
         self.active = self.loaded = sid
         self.client.active = sid
+        self.notifier.withdraw(sid)
         self.chat.clear()
         self.sidebar.show(self.sessions, sid, self.max)
         self.update_header()

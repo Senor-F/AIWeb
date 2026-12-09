@@ -21,14 +21,14 @@
 - `uploads.mjs` | saves uploaded non-image files to `<session>/.aiweb-uploads/` | upload, drop, file name
 - `spawn-util.mjs` | starts pi/claude on Linux and Windows (.cmd shims via quoted cmd.exe line) | spawn, windows, cmd, shim, quote
 - `app/aiweb-app.mjs` | desktop app: reuse or start the server, open the app window, stop own server on close | app, desktop, native, window, launcher, env file, token
-- `app/browsers.mjs` | finds Chromium/Chrome/Edge/Brave (PATH, Flatpak, Windows paths), --app flags, profile lock | browser, flatpak, edge, chrome, app window
+- `app/browsers.mjs` | finds Chromium/Chrome/Edge/Brave (PATH, Flatpak, Windows paths), --app flags, profile lock, secure-origin flag for notifications | browser, flatpak, edge, chrome, app window, secure origin
 - `app/install-linux.sh` | user desktop entry for the app menu (--remove) | install, desktop entry, menu, linux
 - `app/install-windows.ps1` | Start menu / desktop shortcut (-Desktop, -Remove) | install, shortcut, windows, start menu
 - `app/make-icon.sh` | builds app/icon.ico from public/icon.svg | icon, ico, rsvg
 - `app/icon.ico` | Windows shortcut icon; generated, edit app/make-icon.sh or public/icon.svg instead | icon, ico
 - `native/aiweb-native` | native GTK 4 app launcher (no browser); `--cwd DIR` | native, gtk, desktop, launcher
 - `native/install-linux.sh` | app menu entry and icon for the native app (--remove) | install, desktop entry, menu, native
-- `native/aiweb_native/app.py` | Gtk.Application: settings, reuse or start the server, stop it on quit | app, start, shutdown, server
+- `native/aiweb_native/app.py` | Gtk.Application: settings, reuse or start the server, stop it on quit, notification click (app.open-session) | app, start, shutdown, server, open-session
 - `native/aiweb_native/machines.py` | saved other machines (name, Tailscale/LAN address, token) in machines.json, address parsing | machine, selector, zerotier, remote, token
 - `native/aiweb_native/machine_actions.py` | Machine menu section, switching machines, add/edit/remove | machine, switch, menu, remote
 - `native/aiweb_native/settings.py` | env file (token, host, port), server probe, private server start | settings, token, env, probe
@@ -37,6 +37,7 @@
 - `native/aiweb_native/window.py` | main window: header, Files toggle, model/thinking menus, session loading | window, header, model, thinking, activate
 - `native/aiweb_native/actions.py` | send/steer/stop, new chat, past chats, sessions, billing, files | send, steer, stop, billing, upload, rename
 - `native/aiweb_native/events.py` | server events and agent UI requests | events, handleEvent, ui request, confirm
+- `native/aiweb_native/notify.py` | Gio notifications (Alerts.java rules) while the window is inactive, Notifications menu toggles saved in native.ini | notify, notification, alert, menu
 - `native/aiweb_native/chat.py` | chat log: messages, streaming, tool lines, auto-scroll | chat, render, stream, scroll
 - `native/aiweb_native/widgets.py` | Markdown box (tables, code with own scrollbar row), tool row, images, open file, helpers | markdown, tool, image, open
 - `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code, table
@@ -64,6 +65,7 @@
 - `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
 - `public/voice.js` | read-aloud button on replies (app TextToSpeech or speechSynthesis, markdown to plain text, chunks), mic button when the Android bridge has startVoice | voice, speak, tts, mic, dictate, read aloud
+- `public/notify.js` | desktop notifications in browser/app window (Alerts.java rules): finished reply, message, question; only when unfocused; drawer settings in localStorage; off inside the Android app | notify, notification, desktop, alert, permission
 - `public/mention.js` | @-mention: parse "@name text" and send it to that session (aiweb_mention), autocomplete popup | mention, @, autocomplete, to another session
 - `public/style.css` | styles, light/dark | css, theme, overlay
 - `public/icon.svg` | page icon | icon

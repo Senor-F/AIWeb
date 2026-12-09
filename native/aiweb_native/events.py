@@ -11,6 +11,7 @@ class Events:
             self.set_status("down", "Reconnecting…")
 
     def on_event(self, e):
+        self.notifier.on_event(e)  # every session's events, before the active-session filter
         kind = e.get("type")
         if kind == "aiweb_sessions":
             return self.on_sessions(e)

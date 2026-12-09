@@ -31,6 +31,18 @@ class App(Gtk.Application):
         css.load_from_path(str(CSS))
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         Gtk.Window.set_default_icon_name("aiweb")
+        open_session = Gio.SimpleAction.new("open-session", GLib.VariantType.new("s"))
+        open_session.connect("activate", self.open_session)
+        self.add_action(open_session)
+
+    def open_session(self, _action, param):
+        """Notification click: raise the window and show that session."""
+        sid = param.get_string()
+        win = next((w for w in self.get_windows() if hasattr(w, "notifier")), None)  # the main window, not Stats
+        if win:
+            win.present()
+            if any(s.get("id") == sid for s in win.sessions):
+                win.activate(sid)
 
     def do_activate(self):
         if self.get_active_window():

@@ -244,6 +244,7 @@ function onAssistantUpdate(ev) {
 }
 
 function handleEvent(e) {
+  notifyEvent(e); // before the active-session filter: other sessions notify too
   if (e.type === "aiweb_sessions") return onSessions(e);
   if (e.sid !== activeId) return; // other sessions only update the list (via aiweb_sessions)
   switch (e.type) {
