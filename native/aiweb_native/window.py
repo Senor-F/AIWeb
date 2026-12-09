@@ -13,6 +13,7 @@ from .events import Events
 from .files_panel import FilesPanel, remembered_open
 from .machine_actions import MachineActions
 from .notify import Notifier
+from .unread import Unread
 from .sidebar import Sidebar, session_label, short_path
 from .widgets import label
 
@@ -31,6 +32,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.stats_win = None
         self.text_size = TextSize()
         self.notifier = Notifier(self)
+        self.unread = Unread(self)
         self._build_header()
         self.chat = ChatView()
         self.composer = Composer(self.send_message, self.stop, self.add_files)
@@ -46,6 +48,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.files_toggle.set_active(remembered_open())
         self.files_split = Gtk.Paned(start_child=main, end_child=self.files_panel, resize_start_child=True, shrink_start_child=False, resize_end_child=False, shrink_end_child=False)
         self.split = Gtk.Paned(start_child=self.sidebar, end_child=self.files_split, position=260, shrink_start_child=False, resize_start_child=False)
+        self.sidebar.counts = self.unread.counts
         self.set_child(self.split)
         self.set_focus(self.composer.view)  # start typing at once; no message gets selected
         self.install_actions()
@@ -200,6 +203,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.machines = e.get("machines", [])
         self.max = e.get("max") or self.max
         self.auth_status = e.get("auth") or self.auth_status
+        self.unread.keep(self.sessions)
         if not self.session():
             self.active = self.sessions[0]["id"] if self.sessions else None
         self.sidebar.show(self.sessions, self.active, self.max)
@@ -215,14 +219,14 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         where = f" · {self.client.s.name}" if self.client.s.remote else ""
         if not s:
             self.title_lbl.set_text(f"AIWeb{where}")
-            self.set_title(f"AIWeb{where}")
+            self.set_title(self.unread.title(f"AIWeb{where}"))
             self.set_status("down", "No session running")
             return
         self.chat.cwd = s.get("cwd", "")
         self.files_panel.set_root(s.get("cwd", ""), self.active)
         self.folder_btn.set_label(f"📁 {short_path(s.get('cwd', ''), 60)}")
         self.title_lbl.set_text(f"{session_label(s)}{where}")
-        self.set_title(f"{session_label(s)}{where} · AIWeb")
+        self.set_title(self.unread.title(f"{session_label(s)}{where} · AIWeb"))
         self.describe_model()
         if s.get("busy") != self.busy:
             self.set_busy(bool(s.get("busy")))
@@ -231,6 +235,8 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.active = self.loaded = sid
         self.client.active = sid
         self.notifier.withdraw(sid)
+        if self.is_active():
+            self.unread.clear(sid)
         self.chat.clear()
         self.sidebar.show(self.sessions, sid, self.max)
         self.update_header()

@@ -181,6 +181,7 @@ function renderSessions() {
     row.append(
       el("span", `dot ${s.busy ? "busy" : s.running ? "idle" : "down"}`),
       el("span", "label", sessionLabel(s)),
+      unreadPill(s.id),
       s.engine === "claude" ? el("span", "tag claude", "Claude Code") : el("span", `tag ${s.auth}`, s.auth === "subscription" ? "plan" : "API"),
     );
     open.append(row, el("span", "where", `${s.id} · ${shortPath(s.cwd)}`));
@@ -220,7 +221,7 @@ function updateActiveHeader() {
   modelSelect.hidden = !hasSession || modelSelect.options.length < 2;
   if (!s) {
     $("sessionTitle").textContent = "AIWeb";
-    document.title = "AIWeb";
+    unreadApplyTitle();
     setStatus("down", "No session running");
     return;
   }
@@ -235,12 +236,13 @@ function updateActiveHeader() {
   $("authNote").textContent = isClaude || authStatus[s.auth] ? "" : "not logged in";
   describeModel();
   $("sessionTitle").textContent = sessionLabel(s);
-  document.title = `${sessionLabel(s)} · AIWeb`;
+  unreadApplyTitle();
   if (s.busy !== busy) setBusy(s.busy);
 }
 
 async function activate(id) {
   activeId = id;
+  unreadClear();
   if (id) store.set("aiweb-active", id);
   loadedId = id;
   streaming = null;

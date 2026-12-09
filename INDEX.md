@@ -38,6 +38,7 @@
 - `native/aiweb_native/actions.py` | send/steer/stop, new chat, past chats, sessions, billing, files | send, steer, stop, billing, upload, rename
 - `native/aiweb_native/events.py` | server events and agent UI requests | events, handleEvent, ui request, confirm
 - `native/aiweb_native/notify.py` | Gio notifications (Alerts.java rules) while the window is inactive, Notifications menu toggles saved in native.ini | notify, notification, alert, menu
+- `native/aiweb_native/unread.py` | unread counts per session (fed by the notifier): sidebar pills, "(N) " window-title prefix, cleared when viewed | unread, badge, count, title
 - `native/aiweb_native/chat.py` | chat log: messages, streaming, tool lines, auto-scroll | chat, render, stream, scroll
 - `native/aiweb_native/widgets.py` | Markdown box (tables, code with own scrollbar row), tool row, images, open file, helpers | markdown, tool, image, open
 - `native/aiweb_native/markdown.py` | Markdown to Pango markup blocks | markdown, pango, code, table
@@ -65,7 +66,8 @@
 - `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
 - `public/voice.js` | read-aloud button on replies (app TextToSpeech or speechSynthesis, markdown to plain text, chunks), mic button when the Android bridge has startVoice | voice, speak, tts, mic, dictate, read aloud
-- `public/notify.js` | desktop notifications in browser/app window (Alerts.java rules): finished reply, message, question; only when unfocused; drawer settings in localStorage; off inside the Android app | notify, notification, desktop, alert, permission
+- `public/notify.js` | desktop notifications in browser/app window (Alerts.java rules): finished reply, message, question; only when unfocused; drawer settings in localStorage; off inside the Android app; notifyDetect also feeds unread.js | notify, notification, desktop, alert, permission
+- `public/unread.js` | unread counts per session (fed by notifyDetect): pills in the sessions list, "(N) " page-title prefix, cleared when the session is viewed | unread, badge, count, title
 - `public/mention.js` | @-mention: parse "@name text" and send it to that session (aiweb_mention), autocomplete popup | mention, @, autocomplete, to another session
 - `public/style.css` | styles, light/dark | css, theme, overlay
 - `public/icon.svg` | page icon | icon

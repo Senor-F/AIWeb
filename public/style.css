@@ -344,3 +344,5 @@ details.thinking .body { font-family: inherit; font-style: italic; color: var(--
 .mic { width: 42px; height: 42px; padding: 0; border-radius: 12px; font-size: 1.1rem; }
 .mic.rec { background: var(--danger); color: #fff; border-color: var(--danger); animation: pulse 1.2s ease-in-out infinite; }
 .speak.on { border-color: var(--accent); }
+.unread { min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; flex: none; }
+.unread:empty { display: none; }

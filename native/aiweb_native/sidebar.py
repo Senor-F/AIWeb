@@ -39,6 +39,7 @@ class Sidebar(Gtk.Box):
         stats.connect("clicked", lambda *_: on_stats())
         self.append(stats)
         self._filling = False
+        self.counts = {}  # session id -> unread count (the window's Unread dict)
 
     def _activated(self, _list, row):
         if not self._filling and row is not None:
@@ -72,6 +73,12 @@ class Sidebar(Gtk.Box):
         where.set_ellipsize(1)  # START: the end of the path matters most
         text.append(where)
         box.append(text)
+        n = self.counts.get(s["id"], 0)
+        pill = label(str(n), ["unread"], selectable=False, wrap=False)
+        pill.set_valign(Gtk.Align.CENTER)
+        pill.set_tooltip_text(f"{n} unread")
+        pill.set_visible(n > 0)
+        box.append(pill)
         for icon, tip, cb in (("document-edit-symbolic", "Rename", self.on_rename), ("window-close-symbolic", "Close session", self.on_close)):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip, css_classes=["flat", "small"], valign=Gtk.Align.CENTER)
             b.connect("clicked", lambda _b, sess=s, f=cb: f(sess))

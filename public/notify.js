@@ -24,14 +24,14 @@ function notifyText(m) {
   return m.content.filter((p) => p && p.type === "text").map((p) => p.text || "").join("\n").trim();
 }
 
-function notifyPost(sid, tag, title, body) {
+function notifyPost(a) {
   if (!document.hidden && document.hasFocus()) return; // the page is being looked at
-  if (body.length > NOTIFY_MAX) body = body.slice(0, NOTIFY_MAX) + "…";
+  const body = a.body.length > NOTIFY_MAX ? a.body.slice(0, NOTIFY_MAX) + "…" : a.body;
   try {
-    const n = new Notification(title, { body, tag: `aiweb-${sid}${tag}`, icon: "icon.svg" });
+    const n = new Notification(a.title, { body, tag: `aiweb-${a.sid}${a.slot}`, icon: "icon.svg" });
     n.onclick = () => {
       window.focus();
-      if (sid !== activeId && sessions.some((s) => s.id === sid)) activate(sid);
+      if (a.sid !== activeId && sessions.some((s) => s.id === a.sid)) activate(a.sid);
       n.close();
     };
   } catch { /* notifications unavailable here */ }
@@ -39,38 +39,45 @@ function notifyPost(sid, tag, title, body) {
 
 function notifyUserMessage(sid, m) {
   const text = notifyText(m);
-  if (!text.startsWith(NOTIFY_PREFIX) || !notifyKindOn("message")) return;
+  if (!text.startsWith(NOTIFY_PREFIX)) return null;
   const q1 = text.indexOf('"'), q2 = text.indexOf('"', q1 + 1), body = text.indexOf("]\n\n");
   const from = q1 > 0 && q2 > q1 && q2 < body ? text.slice(q1 + 1, q2) : "another session";
-  notifyPost(sid, "", `${notifyLabel(sid)}: message from ${from}`, body > 0 ? text.slice(body + 3) : text);
+  return { sid, slot: "", kind: "message", title: `${notifyLabel(sid)}: message from ${from}`, body: body > 0 ? text.slice(body + 3) : text };
 }
 
 function notifyQuestion(sid, e) {
-  const asks = ["confirm", "select", "input", "editor"].includes(e.method);
-  if (!asks || !notifyKindOn("question")) return;
-  notifyPost(sid, "-q", `${notifyLabel(sid)} is asking`, `${e.title || ""}\n${e.message || ""}`.trim());
+  if (!["confirm", "select", "input", "editor"].includes(e.method)) return null;
+  return { sid, slot: "-q", kind: "question", title: `${notifyLabel(sid)} is asking`, body: `${e.title || ""}\n${e.message || ""}`.trim() };
 }
 
-function notifyEvent(e) {
-  if (window.AIWebApp || e.type === "message_update") return;
+// One alert ({sid, slot, kind, title, body}) for an event, or null. Independent of the notification settings.
+function notifyDetect(e) {
+  if (e.type === "message_update") return null;
   try {
     const sid = e.sid;
-    if (!sid) return;
+    if (!sid) return null;
     if (e.type === "message_end" && e.message && e.message.role === "assistant") {
       const text = notifyText(e.message);
       if (text) notifyLastReply.set(sid, text);
     } else if (e.type === "agent_settled") {
       const reply = notifyLastReply.get(sid);
       notifyLastReply.delete(sid);
-      if (!e.aborted && notifyMasterOn() && notifyKindOn("reply")) notifyPost(sid, "", `${notifyLabel(sid)} replied`, reply || "Finished.");
-    } else if (!notifyMasterOn()) {
-      return;
+      if (!e.aborted) return { sid, slot: "", kind: "reply", title: `${notifyLabel(sid)} replied`, body: reply || "Finished." };
     } else if (e.type === "message_start" && e.message && e.message.role === "user") {
-      notifyUserMessage(sid, e.message);
+      return notifyUserMessage(sid, e.message);
     } else if (e.type === "extension_ui_request") {
-      notifyQuestion(sid, e);
+      return notifyQuestion(sid, e);
     }
   } catch { /* never break event handling */ }
+  return null;
+}
+
+// Counts every alert as unread; posts a desktop notification only when enabled (never inside the Android app).
+function notifyEvent(e) {
+  const a = notifyDetect(e);
+  if (!a) return;
+  unreadAdd(a);
+  if (!window.AIWebApp && notifyMasterOn() && notifyKindOn(a.kind)) notifyPost(a);
 }
 
 function notifyRefreshUi() {

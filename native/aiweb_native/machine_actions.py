@@ -38,6 +38,7 @@ class MachineActions:
         self.client.switch(self.get_application().machine_settings(name))
         self.chat.local = not self.client.s.remote
         self.sessions, self.active, self.loaded = [], None, None
+        self.unread.reset()
         self.chat.clear()
         self.sidebar.show([], None, self.max)
         self.update_header()
