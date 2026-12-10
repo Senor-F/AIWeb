@@ -6,7 +6,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import {
   AGENT_MESSAGE_LIMIT, AGENT_MESSAGE_MAX_CHARS, AGENT_MESSAGE_WINDOW_MS, ENGINES,
-  INSPECT_CHARS, INSPECT_COUNT, INSPECT_TOTAL_MAX_CHARS, RECEIPT_MAX_PER_CALLER, fail, ok, opts,
+  INSPECT_CHARS, INSPECT_COUNT, INSPECT_TOTAL_MAX_CHARS, RECEIPT_MAX_PER_CALLER, fail, ok,
 } from "./config.mjs";
 import { addReceipt, dropReceipt, receiptCount } from "./receipts.mjs";
 import { rememberName } from "./names.mjs";
@@ -152,14 +152,19 @@ function spawnFolder(from, folder) {
   return resolve(from.cwd, f === "~" || f.startsWith("~/") ? homedir() + f.slice(1) : f);
 }
 
+// A spawned session bills like its spawner: pi uses its chosen mode; Claude Code always runs on the Claude plan.
+const billingOf = (session) => (session.engine === "pi" ? session.auth : "subscription");
+
 async function spawnAction(from, body) {
   const dir = spawnFolder(from, body.folder);
   if (!dir) return fail("Say which folder to work in");
   const engine = body.engine ?? from.engine;
   if (!ENGINES.includes(engine)) return fail("Unknown agent");
+  const auth = billingOf(from);
+  if (engine === "claude" && auth !== "subscription") return fail("Claude Code runs only on the Claude plan and you are on API credits: spawn engine \"pi\" instead");
   const checked = checkOutgoing(from, body);
   if (!checked.success) return checked;
-  const created = createSession(dir, from.engine === "pi" ? from.auth : opts.auth, engine);
+  const created = createSession(dir, auth, engine);
   if (!created.success) return created;
   const target = sessions.get(created.data.id);
   if (typeof body.name === "string" && body.name.trim()) {

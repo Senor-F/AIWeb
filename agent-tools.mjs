@@ -95,6 +95,7 @@ export const tools = [
     description:
       "Start a new AIWeb session in a folder (absolute, ~/..., or relative to your folder; must be inside the allowed root) and give it a first message. " +
       "Spawn only when the user's task calls for another agent. engine is \"pi\" or \"claude\" (default: your own). " +
+      "The new session bills like you (plan or API credits); Claude Code needs the plan, so an API session can spawn only pi. " +
       "Without waitForReply this does not wait: any reply arrives later as a new message in this chat. Counts as one message for the rate limit.",
     inputSchema: {
       type: "object",
