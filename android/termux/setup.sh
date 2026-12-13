@@ -35,7 +35,10 @@ if [ ! -f "$HOME/.pi/agent/settings.json" ] && [ -f "$SRC/settings.json" ]; then
 for f in settings.json sessions; do
   [ -e "$HOME/.pi/agent-subscription/$f" ] || ln -s "../agent/$f" "$HOME/.pi/agent-subscription/$f"
 done
-for d in agent agent-subscription; do ln -sfn "$HOME/AIWeb/pi-usage.ts" "$HOME/.pi/$d/extensions/aiweb-usage.ts"; done
+# The pi config holds the real extension; the repo's pi-usage.ts becomes a symlink to it (git shows it as a type change).
+base="$HOME/.pi/agent/extensions/aiweb-usage.ts"
+if [ ! -L "$HOME/AIWeb/pi-usage.ts" ]; then rm -f "$base"; mv "$HOME/AIWeb/pi-usage.ts" "$base"; ln -s "$base" "$HOME/AIWeb/pi-usage.ts"; fi
+ln -sfn "$base" "$HOME/.pi/agent-subscription/extensions/aiweb-usage.ts"
 
 say "Commands: pi uses the Claude plan by default, pi-api uses API credits, aiweb runs the server"
 # Real commands in $PREFIX, not ~/.bashrc aliases: they work in every tab, new or old, and in scripts.
