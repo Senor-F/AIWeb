@@ -30,6 +30,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         self.busy, self.chat_empty, self.model = False, False, None
         self.model_keys, self.syncing = [], False
         self.stats_win = None
+        self.asks = {}  # open agent dialog id -> dismiss()
         self.text_size = TextSize()
         self.notifier = Notifier(self)
         self.unread = Unread(self)

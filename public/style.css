@@ -346,3 +346,13 @@ details.thinking .body { font-family: inherit; font-style: italic; color: var(--
 .speak.on { border-color: var(--accent); }
 .unread { min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); font-size: 0.7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; flex: none; }
 .unread:empty { display: none; }
+
+/* agent questions (ask.js) */
+.ask { gap: 10px; }
+.ask h2 { font-size: 1.05rem; margin: 0; }
+.ask-text { margin: 0; white-space: pre-wrap; overflow-y: auto; }
+.ask-options { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.ask-options button { text-align: left; }
+.ask input, .ask textarea { width: 100%; box-sizing: border-box; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.ask textarea { min-height: 160px; }
+.ask-foot { justify-content: flex-end; }

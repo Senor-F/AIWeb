@@ -245,6 +245,7 @@ function onAssistantUpdate(ev) {
 
 function handleEvent(e) {
   notifyEvent(e); // before the active-session filter: other sessions notify too
+  if (e.type === "aiweb_ui_closed") return askDrop(e.id);
   if (e.type === "aiweb_sessions") return onSessions(e);
   if (e.sid !== activeId) return; // other sessions only update the list (via aiweb_sessions)
   switch (e.type) {
@@ -335,21 +336,11 @@ function handleUiRequest(r) {
       systemLine(r.message, r.notifyType === "error");
       break;
     case "confirm":
-      reply({ confirmed: window.confirm([r.title, r.message].filter(Boolean).join("\n\n")) });
-      break;
-    case "select": {
-      const list = r.options.map((o, n) => `${n + 1}. ${o}`).join("\n");
-      const answer = window.prompt(`${r.title}\n\n${list}\n\nType a number:`);
-      const choice = r.options[Number(answer) - 1];
-      reply(choice === undefined ? { cancelled: true } : { value: choice });
-      break;
-    }
+    case "select":
     case "input":
-    case "editor": {
-      const value = window.prompt(r.title, r.prefill || r.placeholder || "");
-      reply(value === null ? { cancelled: true } : { value });
+    case "editor":
+      askShow(r, reply);
       break;
-    }
     case "set_editor_text":
       input.value = r.text || "";
       autosize();

@@ -66,6 +66,7 @@
 - `public/stats.js` | Usage & stats sheet: plan limits, API budget form, open sessions' context, totals, 14 days, models; Refresh | stats, usage, budget, limits, context
 - `public/drop.js` | drag and drop, attach and paste routing, uploads | drop, drag, upload, attach
 - `public/voice.js` | read-aloud button on replies (app TextToSpeech or speechSynthesis, markdown to plain text, chunks), mic button when the Android bridge has startVoice | voice, speak, tts, mic, dictate, read aloud
+- `public/ask.js` | agent questions (confirm/select/input/editor) as non-blocking in-page sheets; aiweb_ui_closed drops one answered on another device | ask, question, confirm, dialog, prompt, stale
 - `public/notify.js` | desktop notifications in browser/app window (Alerts.java rules): finished reply, message, question; only when unfocused; drawer settings in localStorage; off inside the Android app; notifyDetect also feeds unread.js | notify, notification, desktop, alert, permission
 - `public/unread.js` | unread counts per session (fed by notifyDetect): pills in the sessions list, "(N) " page-title prefix, cleared when the session is viewed | unread, badge, count, title
 - `public/mention.js` | @-mention: parse "@name text" and send it to that session (aiweb_mention), autocomplete popup | mention, @, autocomplete, to another session

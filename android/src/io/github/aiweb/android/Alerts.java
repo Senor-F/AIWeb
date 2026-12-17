@@ -36,6 +36,7 @@ final class Alerts {
                 case "message_start": onUserMessage(sid, e.optJSONObject("message")); break;
                 case "agent_settled": onSettled(sid, e.optBoolean("aborted")); break;
                 case "extension_ui_request": onQuestion(sid, e); break;
+                case "aiweb_ui_closed": if (sid != null) ctx.getSystemService(NotificationManager.class).cancel(sid, ID_QUESTION); break; // answered elsewhere
                 default: break;
             }
         } catch (JSONException ignored) {

@@ -134,3 +134,9 @@ class Notifier:
         if app and sid:
             app.withdraw_notification(f"aiweb-{sid}")
             app.withdraw_notification(f"aiweb-{sid}-q")
+
+    def withdraw_question(self, sid):
+        """The question was answered elsewhere or expired."""
+        app = self.window.get_application()
+        if app and sid:
+            app.withdraw_notification(f"aiweb-{sid}-q")

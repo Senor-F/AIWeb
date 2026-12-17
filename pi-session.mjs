@@ -9,6 +9,9 @@ import { USAGE_DIR } from "./usage-store.mjs";
 import { listPiHistory } from "./history.mjs";
 import { execTool, spawnTool } from "./spawn-util.mjs";
 
+// Dialog methods of pi's extension UI: they wait for one answer.
+const ASK_METHODS = new Set(["confirm", "select", "input", "editor"]);
+
 // ---------- billing: which pi config folder (and so which login) a session uses ----------
 
 function piEnv(auth) {
@@ -47,6 +50,7 @@ export class Session {
     this.closing = false;
     this.agentKey = randomBytes(24).toString("base64url");
     this.sentMessages = []; // send times, for the message limit
+    this.asks = new Map(); // open dialog request id -> timeout timer (or null)
   }
 
   info() {
@@ -84,6 +88,7 @@ export class Session {
         done({ type: "response", id, success: false, error: "pi exited" });
       }
       this.pending.clear();
+      this.closeAsks();
       this.hooks.gone(this, "exited");
       if (!this.hooks.isShuttingDown() && !this.closing) {
         this.hooks.broadcast({ type: "aiweb_status", sid: this.id, status: "pi_exited", code, signal });
@@ -119,6 +124,10 @@ export class Session {
       this.busy = false;
       this.hooks.publish();
       this.hooks.turnEnded(this, { aborted: Boolean(record.aborted) });
+      this.closeAsks(); // pi no longer waits for them
+    } else if (record.type === "extension_ui_request" && ASK_METHODS.has(record.method)) {
+      const timer = record.timeout > 0 ? setTimeout(() => this.closeAsk(record.id), record.timeout) : null;
+      this.asks.set(record.id, timer);
     } else if (record.type === "session_info_changed") {
       this.name = record.name || "";
       this.hooks.publish();
@@ -130,7 +139,10 @@ export class Session {
     return new Promise((done) => {
       if (!this.child) return done(fail("pi is not running"));
       // UI responses carry pi's own request id and get no reply.
+      // Only the first answer from any client counts; the others' dialogs close.
       if (command.type === "extension_ui_response") {
+        if (!this.asks.has(command.id)) return done(ok());
+        this.closeAsk(command.id);
         this.child.stdin.write(JSON.stringify(command) + "\n");
         return done(ok());
       }
@@ -142,6 +154,18 @@ export class Session {
       this.pending.set(id, { done, timer });
       this.child.stdin.write(JSON.stringify({ ...command, id }) + "\n");
     });
+  }
+
+  // Tells every client to drop a dialog that was answered elsewhere, timed out or lost its turn.
+  closeAsk(id) {
+    if (!this.asks.has(id)) return;
+    clearTimeout(this.asks.get(id));
+    this.asks.delete(id);
+    this.hooks.broadcast({ type: "aiweb_ui_closed", sid: this.id, id });
+  }
+
+  closeAsks() {
+    for (const id of [...this.asks.keys()]) this.closeAsk(id);
   }
 
   // Context and token use of the open chat, for the Stats page. Pi answers even while busy.

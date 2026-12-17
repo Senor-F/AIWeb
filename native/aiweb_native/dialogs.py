@@ -44,6 +44,17 @@ def _on_close(win, answered, done, default):
     win.connect("close-request", closing)
 
 
+def _dismisser(win, answered):
+    """Closes the window without answering (the question was answered elsewhere)."""
+
+    def dismiss():
+        if not answered:
+            answered.append(None)
+            win.close()
+
+    return dismiss
+
+
 def confirm(parent, message, ok_label, done):
     win, box = _window(parent, "AIWeb")
     box.append(label(message))
@@ -57,6 +68,7 @@ def confirm(parent, message, ok_label, done):
     _on_close(win, answered, done, False)
     _buttons(box, ("Cancel", lambda: answer(False), False), (ok_label, lambda: answer(True), True))
     win.present()
+    return _dismisser(win, answered)
 
 
 def ask_text(parent, title, initial, done, multiline=False):
@@ -81,6 +93,7 @@ def ask_text(parent, title, initial, done, multiline=False):
     row = _buttons(box, ("Cancel", lambda: answer(None), False), ("OK", lambda: answer(read()), True))
     win.set_default_widget(row.get_last_child())
     win.present()
+    return _dismisser(win, answered)
 
 
 def choose(parent, title, options, done):
@@ -99,6 +112,7 @@ def choose(parent, title, options, done):
     _on_close(win, answered, done, None)
     _buttons(box, ("Cancel", lambda: answer(None), False))
     win.present()
+    return _dismisser(win, answered)
 
 
 def new_session(parent, start_dir, auth_status, default_auth, done, remote=None):

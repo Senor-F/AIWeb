@@ -13,6 +13,8 @@ class Events:
     def on_event(self, e):
         self.notifier.on_event(e)  # every session's events, before the active-session filter
         kind = e.get("type")
+        if kind == "aiweb_ui_closed":
+            return self.ui_closed(e)
         if kind == "aiweb_sessions":
             return self.on_sessions(e)
         if e.get("sid") != self.active:
@@ -75,6 +77,7 @@ class Events:
 
     def ui_request(self, r):
         def reply(**fields):
+            self.asks.pop(r["id"], None)
             self.client.send({"type": "extension_ui_response", "id": r["id"], **fields})
 
         method = r.get("method")
@@ -83,11 +86,18 @@ class Events:
             self.chat.system(r.get("message", ""), r.get("notifyType") == "error")
         elif method == "confirm":
             text = "\n\n".join(x for x in (r.get("title"), r.get("message")) if x)
-            dialogs.confirm(self, text, "Yes", lambda ok: reply(confirmed=bool(ok)))
+            self.asks[r["id"]] = dialogs.confirm(self, text, "Yes", lambda ok: reply(confirmed=bool(ok)))
         elif method == "select":
-            dialogs.choose(self, title, r.get("options") or [], lambda v: reply(cancelled=True) if v is None else reply(value=v))
+            self.asks[r["id"]] = dialogs.choose(self, title, r.get("options") or [], lambda v: reply(cancelled=True) if v is None else reply(value=v))
         elif method in ("input", "editor"):
             initial = r.get("prefill") or r.get("placeholder") or ""
-            dialogs.ask_text(self, title, initial, lambda v: reply(cancelled=True) if v is None else reply(value=v), method == "editor")
+            self.asks[r["id"]] = dialogs.ask_text(self, title, initial, lambda v: reply(cancelled=True) if v is None else reply(value=v), method == "editor")
         elif method == "set_editor_text":
             self.composer.set_text(r.get("text") or "")
+
+    def ui_closed(self, e):
+        """Another client answered, or pi stopped waiting: close our copy of the dialog unanswered."""
+        dismiss = self.asks.pop(e.get("id"), None)
+        if dismiss:
+            dismiss()
+        self.notifier.withdraw_question(e.get("sid"))
