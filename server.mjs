@@ -4,14 +4,13 @@
 // Sessions can also list, inspect, message and spawn each other through the /agent endpoint (agent-api.mjs).
 // No dependencies beyond Node itself.
 
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { basename, extname, join } from "node:path";
+import { basename, extname } from "node:path";
 import { ALLOWED_COMMANDS, AUTH_MODES, PUBLIC_DIR, fail, ok, opts, token } from "./config.mjs";
 import { applySticky, assignSlot, rememberChat, rememberName } from "./names.mjs";
 import { addDownload, fileInRoot, folderInRoot, listFiles, listFolders, sendDownload, sendFile } from "./files.mjs";
 import { mentionAction, peerMessageAction, runAgentRequest, sessionByAgentKey } from "./agent-api.mjs";
-import { hostOk, readBody, readRawBody, send, tokenOk } from "./http-util.mjs";
+import { MIME, hostOk, loadStatic, readBody, readRawBody, send, tokenOk } from "./http-util.mjs";
 import {
   authStatus,
   beginShutdown,
@@ -35,8 +34,7 @@ import { exportUsage, setBudget, usageStart, usageSummary } from "./usage-store.
 
 // ---------- HTTP ----------
 
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
-const STATIC = new Map(["/index.html", "/util.js", "/connection.js", "/render.js", "/sessions.js", "/viewer.js", "/filetree.js", "/app.js", "/mention.js", "/unread.js", "/notify.js", "/voice.js", "/timestamps.js", "/drop.js", "/stats.js", "/style.css", "/filetree.css", "/icon.svg"].map((p) => [p, readFileSync(join(PUBLIC_DIR, p))]));
+const STATIC = loadStatic(PUBLIC_DIR);
 
 // This machine's usage plus every reachable peer's (see peers.mjs), as one Stats page.
 async function combinedStats() {

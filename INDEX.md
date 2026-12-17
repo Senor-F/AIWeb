@@ -5,7 +5,7 @@
 - `README.md` | usage, options, features, safety | docs, start, service, token
 - `server.mjs` | HTTP routes (/command /events /files /download /upload /folders /agent), page files, start-up and shutdown | server, route, STATIC, command, shutdown, listen, notice
 - `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
-- `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
+- `http-util.mjs` | token and Host checks, JSON replies, request bodies, page files read from public/ (loadStatic, MIME) | token, host, send, body, static, mime
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
 - `names.mjs` | sticky session names per folder and slot (names.json: name, engine, auth, last chat), re-applied after new chat, resume, restart; stopped names | name, rename, sticky, slot, names.json, chat, stopped
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close, notice
@@ -56,7 +56,7 @@
 - `pi-bridge.ts` | pi extension: registers the aiweb_* tools from agent-tools.mjs, adds the <aiweb> system prompt section | bridge, agent, message other session
 - `public/index.html` | page markup, composer, script order | html, layout, attach button
 - `public/util.js` | shared helpers, safe markdown, tappable file paths | helpers, markdown, copy, escape, path link
-- `public/connection.js` | token, server commands, event stream, state, model list, history load | token, connect, command, events, model, cwd
+- `public/connection.js` | token, server commands, event stream, state, model list, history load, open-question resync on load and when shown again (askResync) | askResync, visibility, token, connect, command, events, model, cwd
 - `public/render.js` | chat rendering, tool lines and images, streaming, event handling, UI requests | render, stream, tool, handleEvent, message
 - `public/sessions.js` | folder picker, sessions drawer, rename/close, past chats, billing choice | picker, folder, session, drawer, history, billing, auth
 - `public/filetree.js` | wide-screen file tree side panel (lazy folders, F8, refresh, add path) | file tree, files panel, sidebar, F8

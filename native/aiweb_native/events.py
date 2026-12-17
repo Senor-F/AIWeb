@@ -1,6 +1,7 @@
 """Server events (the /events stream) and agent UI requests. Mixed into MainWindow."""
 
 from . import dialogs
+from .client import CommandError
 
 
 class Events:
@@ -78,7 +79,8 @@ class Events:
     def ui_request(self, r):
         def reply(**fields):
             self.asks.pop(r["id"], None)
-            self.client.send({"type": "extension_ui_response", "id": r["id"], **fields})
+            pin = {"session": r["sid"]} if r.get("sid") else {}  # the user may switch sessions before answering
+            self.client.send({"type": "extension_ui_response", "id": r["id"], **pin, **fields})
 
         method = r.get("method")
         title = r.get("title") or "Agent question"
@@ -94,6 +96,18 @@ class Events:
             self.asks[r["id"]] = dialogs.ask_text(self, title, initial, lambda v: reply(cancelled=True) if v is None else reply(value=v), method == "editor")
         elif method == "set_editor_text":
             self.composer.set_text(r.get("text") or "")
+
+    def fetch_open_asks(self):
+        """Worker thread: the active session's open questions (sent while another session was shown)."""
+        try:
+            return (self.client.command({"type": "aiweb_open_asks"}) or {}).get("asks", [])
+        except CommandError:
+            return []  # an older server
+
+    def replay_asks(self, asks):
+        for r in asks:
+            if r.get("id") not in self.asks:
+                self.ui_request(r)
 
     def ui_closed(self, e):
         """Another client answered, or pi stopped waiting: close our copy of the dialog unanswered."""

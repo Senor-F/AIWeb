@@ -1,7 +1,17 @@
 // AIWeb HTTP helpers: token and Host checks, JSON replies, request bodies.
 
 import { timingSafeEqual } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { extname, join } from "node:path";
 import { MAX_BODY_BYTES, opts, token } from "./config.mjs";
+
+export const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml" };
+
+// Every page file in dir, as "/name" -> contents. Read from the folder, not a list, so a new script is never left out.
+export function loadStatic(dir) {
+  const names = readdirSync(dir).filter((f) => MIME[extname(f)]);
+  return new Map(names.map((f) => [`/${f}`, readFileSync(join(dir, f))]));
+}
 
 export function tokenOk(given) {
   if (typeof given !== "string") return false;

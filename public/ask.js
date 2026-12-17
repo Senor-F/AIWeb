@@ -7,6 +7,7 @@ const openAsks = new Map(); // request id -> sheet element
 function askShow(r, answer) {
   const sheet = document.createElement("div");
   sheet.className = "picker";
+  sheet.dataset.sid = r.sid || "";
   sheet.setAttribute("role", "dialog");
   sheet.setAttribute("aria-modal", "true");
   const box = document.createElement("div");

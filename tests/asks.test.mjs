@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { ClaudeAsks } from "../claude-asks.mjs";
 import { Session } from "../pi-session.mjs";
+import { loadStatic } from "../http-util.mjs";
 
 let failed = 0;
 const check = (name, ok, got) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` -> ${got}`}`); if (!ok) failed = 1; };
@@ -30,7 +31,7 @@ async function server() {
   check("server keeps no open asks", s.asks.size === 0, s.asks.size);
 }
 class El {
-  constructor(tag) { this.tag = tag; this.kids = []; this.on = {}; this.attrs = {}; this.parent = null; this.value = ""; }
+  constructor(tag) { this.tag = tag; this.kids = []; this.on = {}; this.attrs = {}; this.dataset = {}; this.parent = null; this.value = ""; }
   setAttribute(k, v) { this.attrs[k] = v; }
   append(...k) { for (const c of k) { c.parent = this; this.kids.push(c); } }
   addEventListener(t, f) { this.on[t] = f; }
@@ -78,6 +79,17 @@ async function claude() {
   check("claude confirm: no open asks", a.open.size === 0, a.open.size);
 }
 
+// The page's dialogs live in ask.js; a script the server does not serve breaks every question (2026-12-17).
+function served() {
+  const dir = new URL("../public/", import.meta.url).pathname;
+  const files = loadStatic(dir);
+  const html = readFileSync(`${dir}index.html`, "utf8");
+  const refs = [...html.matchAll(/(?:src|href)="([\w.-]+\.(?:js|css|svg))"/g)].map((m) => `/${m[1]}`);
+  const missing = refs.filter((r) => !files.has(r));
+  check("server serves every file index.html loads", refs.includes("/ask.js") && missing.length === 0, missing.join(","));
+}
+
+served();
 await server();
 await claude();
 web();

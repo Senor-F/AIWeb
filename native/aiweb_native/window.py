@@ -247,12 +247,13 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
 
         def work():
             state = self.load_state()
-            return state, (self.client.command({"type": "get_messages"}) or {}).get("messages", [])
+            messages = (self.client.command({"type": "get_messages"}) or {}).get("messages", [])
+            return state, messages, self.fetch_open_asks()
 
         def done(result):
             if sid != self.active:
                 return
-            (state, levels, models), messages = result
+            (state, levels, models), messages, asks = result
             self.fill_dropdowns(state, levels, models)
             self.set_busy(bool(state.get("isStreaming")))
             self.update_header()
@@ -263,6 +264,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
             if self.chat_empty:
                 self.chat.system(f"New chat. Ask {self.agent_name()} anything about this folder.")
             self.chat.to_end()
+            self.replay_asks(asks)
 
         self.client.run(work, done, lambda msg: sid == self.active and self.set_status("down", msg))
 

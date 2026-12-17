@@ -136,10 +136,23 @@ async function loadHistory() {
   chatIsEmpty = !messages.some((m) => m.role === "user");
   if (chatIsEmpty) systemLine("New chat. Ask Pi anything about this folder.");
   scrollToEnd(true);
-  // Questions sent while another session was shown are not in the history: show the open ones.
-  const { asks } = await command({ type: "aiweb_open_asks" }).catch(() => ({}));
-  for (const r of asks || []) if (!openAsks.has(r.id)) handleUiRequest(r);
+  await askResync();
 }
+
+// Questions sent while another session was shown, or while a sleeping phone's event stream was dead,
+// are not in the history: show the open ones and drop any that closed meanwhile.
+async function askResync() {
+  const sid = activeId;
+  const { asks } = await command({ type: "aiweb_open_asks" }).catch(() => ({}));
+  if (!asks || sid !== activeId) return;
+  for (const [id, sheet] of openAsks) if (sheet.dataset.sid === sid && !asks.some((r) => r.id === id)) askDrop(id);
+  for (const r of asks) if (!openAsks.has(r.id)) handleUiRequest(r);
+}
+
+// Back on screen (tab shown, app resumed from a notification): the stream may have missed a question.
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && token && loadedId && loadedId === activeId) askResync();
+});
 
 function connect() {
   if (events) events.close();
