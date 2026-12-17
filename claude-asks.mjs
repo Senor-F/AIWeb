@@ -8,18 +8,24 @@ const MAX_TIMEOUT_MS = 15 * 60 * 1000;
 export class ClaudeAsks {
   constructor(emit) {
     this.emit = emit; // record -> broadcast with the session id
-    this.open = new Map(); // id -> { done, timer }
+    this.open = new Map(); // id -> { done, timer, record }
   }
 
   // Resolves true (allowed) or false (refused, timed out, session gone).
   confirm(title, message, timeout) {
     const ms = Math.min(Math.max(Number(timeout) || MAX_TIMEOUT_MS, 1000), MAX_TIMEOUT_MS);
     const id = randomUUID();
+    const record = { type: "extension_ui_request", id, method: "confirm", title: String(title || "Confirm"), message: String(message || ""), timeout: ms };
     return new Promise((done) => {
       const timer = setTimeout(() => this.close(id, false), ms);
-      this.open.set(id, { done, timer });
-      this.emit({ type: "extension_ui_request", id, method: "confirm", title: String(title || "Confirm"), message: String(message || ""), timeout: ms });
+      this.open.set(id, { done, timer, record });
+      this.emit(record);
     });
+  }
+
+  // Open dialogs, for a client that opens the session after they were sent (aiweb_open_asks).
+  list() {
+    return [...this.open.values()].map((a) => a.record);
   }
 
   answer(response) {

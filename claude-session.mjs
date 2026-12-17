@@ -405,6 +405,10 @@ export class ClaudeSession {
     }
   }
 
+  openAsks() {
+    return this.asks.list().map((r) => ({ ...r, sid: this.id }));
+  }
+
   async stats() {
     return this.usage.stats(this.model);
   }

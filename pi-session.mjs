@@ -50,7 +50,7 @@ export class Session {
     this.closing = false;
     this.agentKey = randomBytes(24).toString("base64url");
     this.sentMessages = []; // send times, for the message limit
-    this.asks = new Map(); // open dialog request id -> timeout timer (or null)
+    this.asks = new Map(); // open dialog request id -> { timer (or null), record } (record re-shown on session open)
   }
 
   info() {
@@ -127,7 +127,7 @@ export class Session {
       this.closeAsks(); // pi no longer waits for them
     } else if (record.type === "extension_ui_request" && ASK_METHODS.has(record.method)) {
       const timer = record.timeout > 0 ? setTimeout(() => this.closeAsk(record.id), record.timeout) : null;
-      this.asks.set(record.id, timer);
+      this.asks.set(record.id, { timer, record: { ...record, sid: this.id } });
     } else if (record.type === "session_info_changed") {
       this.name = record.name || "";
       this.hooks.publish();
@@ -159,9 +159,14 @@ export class Session {
   // Tells every client to drop a dialog that was answered elsewhere, timed out or lost its turn.
   closeAsk(id) {
     if (!this.asks.has(id)) return;
-    clearTimeout(this.asks.get(id));
+    clearTimeout(this.asks.get(id).timer);
     this.asks.delete(id);
     this.hooks.broadcast({ type: "aiweb_ui_closed", sid: this.id, id });
+  }
+
+  // Open dialogs, for a client that opens this session after they were sent (aiweb_open_asks).
+  openAsks() {
+    return [...this.asks.values()].map((a) => a.record);
   }
 
   closeAsks() {

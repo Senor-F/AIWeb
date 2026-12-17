@@ -96,6 +96,8 @@ async function runCommand(command) {
       return session.history(await openFilesExcept(session));
     case "aiweb_resume":
       return session.resume(rest.file, await openFilesExcept(session));
+    case "aiweb_open_asks": // dialogs sent while the client showed another session
+      return ok({ asks: session.openAsks?.() ?? [] });
   }
   if (!ALLOWED_COMMANDS.has(rest.type)) return fail("Command not allowed");
   if (rest.type === "set_session_name") {

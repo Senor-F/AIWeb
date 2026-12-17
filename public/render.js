@@ -330,7 +330,8 @@ function handleEvent(e) {
 }
 
 function handleUiRequest(r) {
-  const reply = (fields) => command({ type: "extension_ui_response", id: r.id, ...fields }).catch(() => {});
+  // Pinned to the asking session: the user may switch sessions before answering.
+  const reply = (fields) => command({ type: "extension_ui_response", id: r.id, ...(r.sid ? { session: r.sid } : {}), ...fields }).catch(() => {});
   switch (r.method) {
     case "notify":
       systemLine(r.message, r.notifyType === "error");

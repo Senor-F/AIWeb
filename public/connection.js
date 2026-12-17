@@ -136,6 +136,9 @@ async function loadHistory() {
   chatIsEmpty = !messages.some((m) => m.role === "user");
   if (chatIsEmpty) systemLine("New chat. Ask Pi anything about this folder.");
   scrollToEnd(true);
+  // Questions sent while another session was shown are not in the history: show the open ones.
+  const { asks } = await command({ type: "aiweb_open_asks" }).catch(() => ({}));
+  for (const r of asks || []) if (!openAsks.has(r.id)) handleUiRequest(r);
 }
 
 function connect() {

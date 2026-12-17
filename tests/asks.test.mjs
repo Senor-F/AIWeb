@@ -15,6 +15,8 @@ async function server() {
   const ev = (o) => s.onRecord(JSON.stringify(o));
   ev({ type: "extension_ui_request", id: "a", method: "confirm", title: "x" });
   ev({ type: "extension_ui_request", id: "n", method: "notify", message: "hi" });
+  const replay = s.openAsks().map((r) => r.id).join(",");
+  check("server replays open asks (not notify)", replay === "a", replay);
   await s.send({ type: "extension_ui_response", id: "a", confirmed: true }); // phone answers
   await s.send({ type: "extension_ui_response", id: "a", confirmed: false }); // stale desktop answer
   ev({ type: "extension_ui_request", id: "b", method: "select", options: ["1"], timeout: 30 });
@@ -65,6 +67,7 @@ async function claude() {
   const a = new ClaudeAsks((r) => out.push(r));
   const yes = a.confirm("Guard: x", "m", 60000);
   const id = out[0].id;
+  check("claude confirm: open ask listed for replay", a.list().map((r) => r.id).join(",") === id, JSON.stringify(a.list()));
   a.answer({ id, confirmed: true });
   a.answer({ id, confirmed: false }); // stale second client
   const no = a.confirm("Guard: y", "m", 60000);
