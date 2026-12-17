@@ -15,7 +15,7 @@ if [ -f "$shared/codesize.py" ]; then step sizes python3 "$shared/codesize.py" "
 else todo sizes "shared codesize.py not found (set GUARD_HOME)"; fi
 
 if [ "$mode" = full ]; then
-	todo tests "wire the build and tests, if any"
+	step tests node tests/asks.test.mjs
 fi
 
 if [ $fail = 1 ]; then echo "guard: FAIL ($steps )"; exit 1; fi

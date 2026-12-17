@@ -1,0 +1,63 @@
+// Agent questions: first answer wins and every client is told to close (pi-session.mjs + public/ask.js).
+// Run: node tests/asks.test.mjs  (headless, < 1 s; exits 1 on failure)
+import { readFileSync } from "node:fs";
+import { Session } from "../pi-session.mjs";
+
+let failed = 0;
+const check = (name, ok, got) => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` -> ${got}`}`); if (!ok) failed = 1; };
+
+async function server() {
+  const out = [], written = [];
+  const hooks = { broadcast: (r) => out.push(r), publish() {}, isShuttingDown: () => false, log() {}, turnEnded() {}, gone() {} };
+  const s = new Session("/", "api", hooks);
+  s.child = { stdin: { write: (l) => written.push(JSON.parse(l)) } };
+  const ev = (o) => s.onRecord(JSON.stringify(o));
+  ev({ type: "extension_ui_request", id: "a", method: "confirm", title: "x" });
+  ev({ type: "extension_ui_request", id: "n", method: "notify", message: "hi" });
+  await s.send({ type: "extension_ui_response", id: "a", confirmed: true }); // phone answers
+  await s.send({ type: "extension_ui_response", id: "a", confirmed: false }); // stale desktop answer
+  ev({ type: "extension_ui_request", id: "b", method: "select", options: ["1"], timeout: 30 });
+  await new Promise((r) => setTimeout(r, 60));
+  ev({ type: "extension_ui_request", id: "c", method: "input" });
+  ev({ type: "agent_start" });
+  ev({ type: "agent_settled" });
+  const closed = out.filter((r) => r.type === "aiweb_ui_closed").map((r) => r.id).join(",");
+  check("server closes on answer, timeout, turn end", closed === "a,b,c", closed);
+  check("server forwards only the first answer", JSON.stringify(written) === '[{"type":"extension_ui_response","id":"a","confirmed":true}]', JSON.stringify(written));
+  check("server keeps no open asks", s.asks.size === 0, s.asks.size);
+}
+class El {
+  constructor(tag) { this.tag = tag; this.kids = []; this.on = {}; this.attrs = {}; this.parent = null; this.value = ""; }
+  setAttribute(k, v) { this.attrs[k] = v; }
+  append(...k) { for (const c of k) { c.parent = this; this.kids.push(c); } }
+  addEventListener(t, f) { this.on[t] = f; }
+  remove() { if (this.parent) this.parent.kids = this.parent.kids.filter((c) => c !== this); this.parent = null; }
+  all() { return this.kids.flatMap((c) => [c, ...c.all()]); }
+  querySelector(sel) { return this.all().find((c) => sel.split(",").some((s) => { s = s.trim(); const [t, cl] = s.split("."); return c.tag === t && (!cl || (c.className || "").split(" ").includes(cl)); })) || null; }
+  focus() {}
+}
+
+
+function web() {
+  const body = new El("body");
+  globalThis.document = { createElement: (t) => new El(t), body };
+  const src = readFileSync(new URL("../public/ask.js", import.meta.url), "utf8");
+  const api = new Function(`${src}; return { askShow, askDrop, openAsks };`)();
+  const got = [];
+  const btn = (label) => body.all().find((c) => c.tag === "button" && c.textContent === label);
+  api.askShow({ id: "a", method: "confirm", title: "Push?", message: "git push" }, (f) => got.push(["a", f]));
+  btn("Yes").on.click();
+  api.askShow({ id: "b", method: "select", title: "Pick", options: ["x", "y"] }, (f) => got.push(["b", f]));
+  api.askDrop("b"); // answered on another device
+  api.askShow({ id: "c", method: "input", title: "Name", prefill: "p" }, (f) => got.push(["c", f]));
+  body.all().find((c) => c.tag === "input").on.keydown({ key: "Enter" });
+  api.askShow({ id: "d", method: "editor", title: "Edit" }, (f) => got.push(["d", f]));
+  body.kids[0].on.keydown({ key: "Escape" });
+  const want = [["a", { confirmed: true }], ["c", { value: "p" }], ["d", { cancelled: true }]];
+  check("web sheets answer once; dropped ones stay unanswered", JSON.stringify(got) === JSON.stringify(want), JSON.stringify(got));
+  check("web removes every sheet", body.kids.length === 0 && api.openAsks.size === 0, body.kids.length);
+}
+
+await server();
+web();
+process.exit(failed);
