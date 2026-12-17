@@ -21,6 +21,7 @@ import {
   createSession,
   newSession,
   openFilesExcept,
+  publishNotice,
   publishSessions,
   refreshAuthStatus,
   sessionStats,
@@ -60,6 +61,7 @@ async function runCommand(command) {
     return ok();
   }
   if (command.type === "aiweb_peer_message") return peerMessageAction(command);
+  if (command.type === "aiweb_notice") return publishNotice(command) ? ok() : fail("A notice needs a title and text");
   if (command.type === "aiweb_peer_list") {
     const accepted = acceptPeerList(command);
     const slim = ({ id, name, engine, cwd, busy, running }) => ({ id, name, engine, cwd, busy, running });

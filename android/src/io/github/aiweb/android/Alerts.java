@@ -15,6 +15,8 @@ final class Alerts {
     private static final String AGENT_PREFIX = "[Message from AIWeb session ";
     private static final int ID_REPLY = 1; // per session (tag = session id); a message shares it, questions do not
     private static final int ID_QUESTION = 2;
+    private static final int ID_NOTICE = 3; // machine-wide notices (nightly report); tag NOTICE_TAG
+    private static final String NOTICE_TAG = "aiweb-notice";
     private static final int MAX_TEXT = 600;
 
     private final Context ctx;
@@ -36,6 +38,7 @@ final class Alerts {
                 case "message_start": onUserMessage(sid, e.optJSONObject("message")); break;
                 case "agent_settled": onSettled(sid, e.optBoolean("aborted")); break;
                 case "extension_ui_request": onQuestion(sid, e); break;
+                case "aiweb_notice": onNotice(e); break;
                 case "aiweb_ui_closed": if (sid != null) ctx.getSystemService(NotificationManager.class).cancel(sid, ID_QUESTION); break; // answered elsewhere
                 default: break;
             }
@@ -87,6 +90,12 @@ final class Alerts {
         post(sid, ID_QUESTION, ctx.getString(R.string.alert_question, label(sid)), q);
     }
 
+    // A notice has no session: shown under the "messages" switch, tap opens the app.
+    private void onNotice(JSONObject e) {
+        if (!NotifySettings.on(ctx, NotifySettings.KEY_MESSAGES)) return;
+        post(null, NOTICE_TAG, ID_NOTICE, e.optString("title", "AIWeb"), e.optString("text"));
+    }
+
     private String label(String sid) {
         String n = names.get(sid);
         return n != null ? n : sid;
@@ -107,6 +116,10 @@ final class Alerts {
     }
 
     private void post(String sid, int id, String title, String text) {
+        post(sid, sid, id, title, text);
+    }
+
+    private void post(String sid, String tag, int id, String title, String text) {
         if (Watcher.appVisible) return;
         if (text.length() > MAX_TEXT) text = text.substring(0, MAX_TEXT) + "…";
         Notification n = new Notification.Builder(ctx, Watcher.CHANNEL_ALERTS)
@@ -117,6 +130,6 @@ final class Alerts {
             .setAutoCancel(true)
             .setContentIntent(Watcher.openApp(ctx, sid))
             .build();
-        ctx.getSystemService(NotificationManager.class).notify(sid, id, n);
+        ctx.getSystemService(NotificationManager.class).notify(tag, id, n);
     }
 }

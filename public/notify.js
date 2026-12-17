@@ -54,6 +54,7 @@ function notifyQuestion(sid, e) {
 function notifyDetect(e) {
   if (e.type === "message_update") return null;
   try {
+    if (e.type === "aiweb_notice") return { sid: null, slot: "notice", kind: "message", title: e.title || "AIWeb", body: e.text || "" };
     const sid = e.sid;
     if (!sid) return null;
     if (e.type === "message_end" && e.message && e.message.role === "assistant") {
@@ -76,7 +77,7 @@ function notifyDetect(e) {
 function notifyEvent(e) {
   const a = notifyDetect(e);
   if (!a) return;
-  unreadAdd(a);
+  if (a.sid) unreadAdd(a);
   if (!window.AIWebApp && notifyMasterOn() && notifyKindOn(a.kind)) notifyPost(a);
 }
 

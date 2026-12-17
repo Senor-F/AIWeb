@@ -76,12 +76,15 @@ class Notifier:
     def on_event(self, e):
         a = self.detect(e)
         if a:
-            self.window.unread.add(a)
+            if a.sid:
+                self.window.unread.add(a)
             self.post(a)
 
     def detect(self, e):
         """The Alert this event raises, or None. Independent of the notification settings."""
         kind, sid = e.get("type"), e.get("sid")
+        if kind == "aiweb_notice":  # machine-wide (nightly report): no session, a click just raises the window
+            return Alert("", "messages", "notice", e.get("title") or "AIWeb", e.get("text") or "")
         if not sid or kind == "message_update":
             return None
         m = e.get("message") or {}

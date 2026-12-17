@@ -3,12 +3,12 @@
 `path | what it does | search words`
 
 - `README.md` | usage, options, features, safety | docs, start, service, token
-- `server.mjs` | HTTP routes (/command /events /files /download /upload /folders /agent), page files, start-up and shutdown | server, route, STATIC, command, shutdown, listen
+- `server.mjs` | HTTP routes (/command /events /files /download /upload /folders /agent), page files, start-up and shutdown | server, route, STATIC, command, shutdown, listen, notice
 - `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
 - `http-util.mjs` | token and Host checks, JSON replies, request bodies | token, host, send, body
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
 - `names.mjs` | sticky session names per folder and slot (names.json: name, engine, auth, last chat), re-applied after new chat, resume, restart; stopped names | name, rename, sticky, slot, names.json, chat, stopped
-- `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close
+- `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close, notice
 - `wake.mjs` | wakes a stopped session (exited process, or closed but named) before a message is delivered | wake, stopped, resume, restart, mention
 - `peer-messages.mjs` | session messages across machines (name@machine): address split, relay to a peer, remote session list, receiver checks and header | machine, peer, name@machine, cross-machine, relay
 - `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions; mentionAction for the user's @-mention | agent, message, send, list, inspect, spawn, key, rate limit, mention
@@ -89,6 +89,7 @@
 - `android/src/io/github/aiweb/android/Alerts.java` | events to notifications: finished reply, message from another session, question | android, notifications, reply, message, question
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
 - `tests/asks.test.mjs` | headless test: agent questions close everywhere once answered (pi-session asks + public/ask.js); run by guard.sh full | test, ask, question, dialog, stale
+- `tests/notice.test.mjs` | headless test: machine-wide notices (aiweb_notice command, e.g. nightly guard report) and the web alert; run by guard.sh full | test, notice, nightly, notification
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
 - `tools/agents/project.md` | workflow add-on: build/test commands, limits, owner-first actions for agents | agents, workflow, advisor, subagent, project.md, QUESTION
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release

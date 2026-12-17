@@ -53,6 +53,17 @@ export function publishSessions() {
   broadcast(sessionsRecord());
 }
 
+// A machine-wide notice with no session (e.g. the nightly guard report); clients show it as a notification.
+export function noticeRecord({ title, text }) {
+  if (typeof title !== "string" || !title.trim() || typeof text !== "string") return null;
+  return { type: "aiweb_notice", title: title.trim().slice(0, 120), text: text.slice(0, 2000) };
+}
+export function publishNotice(command) {
+  const record = noticeRecord(command);
+  if (record) broadcast(record);
+  return record;
+}
+
 const hooks = {
   broadcast,
   publish: () => publishSessions(),
