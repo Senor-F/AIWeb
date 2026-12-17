@@ -5,6 +5,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
+import { ClaudeAsks } from "./claude-asks.mjs";
 import { ClaudeUsage } from "./claude-usage.mjs";
 import { AIWEB_MCP, agentUrl } from "./config.mjs";
 import { applySticky } from "./names.mjs";
@@ -107,6 +108,7 @@ export class ClaudeSession {
     this.restartTimer = null;
     this.closing = false;
     this.hooks = hooks;
+    this.asks = new ClaudeAsks((record) => this.emit(record)); // guard hook confirms (POST /agent confirm)
     this.promptsInFlight = 0; // prompts sent and not yet answered by a result
     this.agentKey = randomBytes(24).toString("base64url"); // for the aiweb MCP tools (agent-api.mjs)
     this.sentMessages = []; // send times, for the message limit
@@ -134,6 +136,7 @@ export class ClaudeSession {
   setBusy(value) {
     if (this.busy === value) return;
     this.busy = value;
+    if (!value) this.asks.closeAll(); // the hook that asked is gone with the turn
     this.emit({ type: value ? "agent_start" : "agent_settled", aborted: false });
     this.hooks.publish();
   }
@@ -395,6 +398,7 @@ export class ClaudeSession {
         this.hooks.publish();
         return ok();
       case "extension_ui_response":
+        this.asks.answer(command);
         return ok();
       default:
         return fail("Not available in Claude Code sessions");

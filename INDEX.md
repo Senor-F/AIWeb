@@ -11,12 +11,13 @@
 - `sessions.mjs` | running sessions, SSE clients, billing status, create/close, messages between sessions | session, broadcast, billing, auth, create, close, notice
 - `wake.mjs` | wakes a stopped session (exited process, or closed but named) before a message is delivered | wake, stopped, resume, restart, mention
 - `peer-messages.mjs` | session messages across machines (name@machine): address split, relay to a peer, remote session list, receiver checks and header | machine, peer, name@machine, cross-machine, relay
-- `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn sessions; mentionAction for the user's @-mention | agent, message, send, list, inspect, spawn, key, rate limit, mention
+- `agent-api.mjs` | /agent endpoint actions for a session's own key: list, send, inspect, spawn, confirm (Claude guard hook) sessions; mentionAction for the user's @-mention | agent, message, send, list, inspect, spawn, key, rate limit, mention
 - `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end
 - `agent-tools.mjs` | shared aiweb_* tool definitions and the agent GUIDE (descriptions, schemas, request bodies, result text) for pi and Claude Code | tools, aiweb_send, inspect, spawn, etiquette, guide, system prompt, agent manual
 - `aiweb-mcp.mjs` | dependency-free stdio MCP server giving Claude Code sessions the aiweb_* tools and the agent guide (instructions) | mcp, claude, tools, bridge, guide
 - `pi-session.mjs` | one `pi --mode rpc` process: start/restart, commands, history, billing switch | pi, rpc, Session, restart, checkAuth
 - `history.mjs` | past pi chats in the session folder | history, past chats, jsonl
+- `claude-asks.mjs` | owner confirm dialogs for a Claude session's guard hook (/agent confirm): first answer wins, turn end refuses | confirm, guard, hook, ask, permission
 - `claude-session.mjs` | Claude Code session: stream-json to pi-style events, transcript reading | claude, transcript, resume, timestamp
 - `uploads.mjs` | saves uploaded non-image files to `<session>/.aiweb-uploads/` | upload, drop, file name
 - `spawn-util.mjs` | starts pi/claude on Linux and Windows (.cmd shims via quoted cmd.exe line) | spawn, windows, cmd, shim, quote

@@ -222,6 +222,9 @@ export async function runAgentRequest(from, body) {
       return inspectAction(from, body);
     case "spawn":
       return spawnAction(from, body);
+    case "confirm": // a Claude Code guard hook asking the owner (claude-asks.mjs)
+      if (!from.asks?.confirm) return fail("confirm is only for Claude Code sessions");
+      return ok({ confirmed: await from.asks.confirm(body.title, body.message, body.timeout) });
     default:
       return fail("Unknown action");
   }

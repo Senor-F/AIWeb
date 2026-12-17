@@ -53,7 +53,7 @@ Set `AIWEB_TOKEN` to keep the same token across restarts.
 - Other machines (e.g. a Steam Deck by its Tailscale IP): menu → **Machine**. Pick one to switch, **Add machine…** asks for a name, the address (`100.x.y.z:8787`) and that machine's token (or paste its full `#t=` link); **Edit this machine…** changes or removes it. Saved privately in `~/.config/aiweb/machines.json`, the last one shown opens next time. On another machine, folders are typed instead of picked and files the agent names open there only.
 - Enter sends, Shift+Enter new line; Steer, Send now and Stop while busy; new chat (Ctrl+N), past chats, model, thinking and billing.
 - Images attach to the message; other files upload to the session folder and their path is added. Attach button, drag and drop, or Ctrl+V.
-- Agent questions (confirm, choice, text) open as dialogs.
+- Agent questions (confirm, choice, text) open as dialogs; in Claude Code sessions (run with `--permission-prompts none`) the guard hook asks through `/agent` confirm.
 - Notifications: menu → **Notifications** (off by default) and its three kinds, saved in `native.ini`. Same rules as the Android app (finished reply, message from another session, question; one per session, replaced), only while the window is not active; clicking one raises the window on that session.
 - Menu entry: `native/install-linux.sh` (remove with `--remove`).
 
@@ -115,7 +115,7 @@ A user service keeps it running (see `systemctl --user cat aiweb`): settings and
 
 - `server.mjs`: HTTP server and routes; start-up and shutdown.
 - `config.mjs`, `http-util.mjs`, `files.mjs`, `sessions.mjs`, `pi-session.mjs`, `history.mjs`: options, HTTP helpers, files and downloads, the session list, pi sessions, chat history.
-- `agent-api.mjs`, `receipts.mjs`: the `/agent` endpoint (list, send, inspect, spawn) and reply receipts.
+- `agent-api.mjs`, `receipts.mjs`: the `/agent` endpoint (list, send, inspect, spawn; confirm: a Claude Code guard hook asks the owner, `claude-asks.mjs`) and reply receipts.
 - `agent-tools.mjs`, `pi-bridge.ts`, `aiweb-mcp.mjs`: the `aiweb_*` tools and the agent guide, as a pi extension and as an MCP server for Claude Code.
 - `claude-session.mjs`: Claude Code sessions, translating its stream into the events the page uses.
 - `spawn-util.mjs`: starts pi and Claude Code alike on Linux and Windows (npm's `.cmd` shims).

@@ -1,6 +1,7 @@
 // Agent questions: first answer wins and every client is told to close (pi-session.mjs + public/ask.js).
 // Run: node tests/asks.test.mjs  (headless, < 1 s; exits 1 on failure)
 import { readFileSync } from "node:fs";
+import { ClaudeAsks } from "../claude-asks.mjs";
 import { Session } from "../pi-session.mjs";
 
 let failed = 0;
@@ -58,6 +59,23 @@ function web() {
   check("web removes every sheet", body.kids.length === 0 && api.openAsks.size === 0, body.kids.length);
 }
 
+// Claude Code guard hook confirms (claude-asks.mjs): first answer wins, turn end refuses.
+async function claude() {
+  const out = [];
+  const a = new ClaudeAsks((r) => out.push(r));
+  const yes = a.confirm("Guard: x", "m", 60000);
+  const id = out[0].id;
+  a.answer({ id, confirmed: true });
+  a.answer({ id, confirmed: false }); // stale second client
+  const no = a.confirm("Guard: y", "m", 60000);
+  a.closeAll(); // turn ended
+  const got = [await yes, await no].join(",");
+  check("claude confirm: first answer, then turn end refuses", got === "true,false", got);
+  check("claude confirm: request + closed records", out.map((r) => r.type).join(",") === "extension_ui_request,aiweb_ui_closed,extension_ui_request,aiweb_ui_closed", out.map((r) => r.type).join(","));
+  check("claude confirm: no open asks", a.open.size === 0, a.open.size);
+}
+
 await server();
+await claude();
 web();
 process.exit(failed);
