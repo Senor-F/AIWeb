@@ -88,5 +88,6 @@
 - `android/src/io/github/aiweb/android/Alerts.java` | events to notifications: finished reply, message from another session, question | android, notifications, reply, message, question
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
+- `tools/agents/project.md` | workflow add-on: build/test commands, limits, owner-first actions for agents | agents, workflow, advisor, subagent, project.md, QUESTION
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release
 - `android/build/` | build output; generated, run android/build.sh instead | android, apk, build
