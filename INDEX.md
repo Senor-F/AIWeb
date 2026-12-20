@@ -90,10 +90,12 @@
 - `android/src/io/github/aiweb/android/Watcher.java` | foreground service: own event stream, reconnects, "Watching" notification, tap opens a session | android, notifications, service, sse, background
 - `android/src/io/github/aiweb/android/Alerts.java` | events to notifications: finished reply, message from another session, question | android, notifications, reply, message, question
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
-- `tests/asks.test.mjs` | headless test: agent questions close everywhere once answered (pi-session asks + public/ask.js); run by guard.sh full | test, ask, question, dialog, stale
-- `tests/notice.test.mjs` | headless test: machine-wide notices (aiweb_notice command, e.g. nightly guard report) and the web alert; run by guard.sh full | test, notice, nightly, notification
-- `tests/restart.test.mjs` | headless test with a fake pi: "Restart pi" reopens the same chat in a new process, refused while busy, already restarting or stopped; run by guard.sh full | test, restart, reload, extension, fake pi
-- `tests/slash.test.mjs` | headless test with a fake pi: typed /commands mapped, passed through or refused; paths stay text; run by guard.sh full | test, slash, command, fake pi
+- `tests/run.mjs` | test runner: quick/long/probe by file name, one process per case, shuffled, $TEST_SLOTS parallel, per-case CPU limit; guard.sh runs it through testrun.py | test, runner, quick, long, probe, slots, cpu
+- `tests/cpu-exit.mjs` | preloaded into each test case: writes its CPU seconds (with reaped children) for run.mjs | test, cpu, time, preload
+- `tests/asks.test.mjs` | headless test: agent questions close everywhere once answered (pi-session asks + public/ask.js); quick, run by tests/run.mjs | test, ask, question, dialog, stale
+- `tests/notice.test.mjs` | headless test: machine-wide notices (aiweb_notice command, e.g. nightly guard report) and the web alert; quick, run by tests/run.mjs | test, notice, nightly, notification
+- `tests/restart.test.mjs` | headless test with a fake pi: "Restart pi" reopens the same chat in a new process, refused while busy, already restarting or stopped; quick, run by tests/run.mjs | test, restart, reload, extension, fake pi
+- `tests/slash.test.mjs` | headless test with a fake pi: typed /commands mapped, passed through or refused; paths stay text; quick, run by tests/run.mjs | test, slash, command, fake pi
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
 - `tools/agents/project.md` | workflow add-on: build/test commands, limits, owner-first actions for agents | agents, workflow, advisor, subagent, project.md, QUESTION
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release

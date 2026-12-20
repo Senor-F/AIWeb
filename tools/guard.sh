@@ -14,11 +14,16 @@ todo() { steps="$steps $1:TODO"; todo=1; echo "guard: TODO $1: $2" >&2; }
 if [ -f "$shared/codesize.py" ]; then step sizes python3 "$shared/codesize.py" "$base"
 else todo sizes "shared codesize.py not found (set GUARD_HOME)"; fi
 
+# Tests (TESTS.md; mapping and budgets in tools/agents/project.md). Budgets in CPU s are the owner's decision:
+# empty = not set yet (testrun.py only logs and checks growth).
+budget_quick=""; budget_long=""
+suite() { kind=$1; b=$2
+	if [ -f "$shared/testrun.py" ]; then
+		python3 "$shared/testrun.py" --name "aiweb-$kind" ${b:+--budget "$b" --fail-over-budget} -- node tests/run.mjs "$kind"
+	else node tests/run.mjs "$kind"; fi; }
 if [ "$mode" = full ]; then
-	step tests node tests/asks.test.mjs
-	step notice node tests/notice.test.mjs
-	step restart node tests/restart.test.mjs
-	step slash node tests/slash.test.mjs
+	step tests suite quick "$budget_quick"
+	step long suite long "$budget_long"
 fi
 
 if [ $fail = 1 ]; then echo "guard: FAIL ($steps )"; exit 1; fi
