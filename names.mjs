@@ -43,12 +43,15 @@ function realFolder(cwd) {
 const entryOf = (cell) => (cell && typeof cell === "object" ? { ...cell, name: String(cell.name || "") } : { name: typeof cell === "string" ? cell : "" });
 
 // The lowest slot in the session's folder that no other open session holds (or its wanted slot, if free).
+// session.freshSlot (aiweb_spawn) also skips slots holding a stored name, so a stopped named session keeps its entry.
 export function assignSlot(session, allSessions) {
   const folder = realFolder(session.cwd);
   const taken = new Set();
   for (const other of allSessions) {
     if (other !== session && other.slot !== undefined && realFolder(other.cwd) === folder) taken.add(other.slot);
   }
+  const stored = session.freshSlot ? readNames()[folder] : null;
+  if (Array.isArray(stored)) stored.forEach((cell, slot) => entryOf(cell).name && taken.add(slot));
   let slot = session.wantSlot !== undefined && !taken.has(session.wantSlot) ? session.wantSlot : 0;
   while (taken.has(slot)) slot++;
   session.slot = slot;

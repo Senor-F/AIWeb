@@ -91,7 +91,8 @@ export function addSession(session) {
   applySticky(session);
 }
 
-export function createSession(path, auth = opts.auth, engine = opts.engine, slot = undefined) {
+// fresh: take a slot without a stored name (spawned sessions never take over a stopped named one).
+export function createSession(path, auth = opts.auth, engine = opts.engine, slot = undefined, fresh = false) {
   if (sessions.size >= opts.max) return fail(`At most ${opts.max} sessions can run at once. Close one first.`);
   if (!ENGINES.includes(engine)) return fail("Unknown agent");
   if (engine === "pi" && !AUTH_MODES.includes(auth)) return fail("Unknown billing mode");
@@ -99,6 +100,7 @@ export function createSession(path, auth = opts.auth, engine = opts.engine, slot
   if (!dir) return fail("Folder not found or outside the allowed area");
   const session = newSession(dir, engine, auth);
   session.wantSlot = slot;
+  session.freshSlot = fresh;
   addSession(session);
   return ok(session.info());
 }

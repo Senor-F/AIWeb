@@ -164,7 +164,7 @@ async function spawnAction(from, body) {
   if (engine === "claude" && auth !== "subscription") return fail("Claude Code runs only on the Claude plan and you are on API credits: spawn engine \"pi\" instead");
   const checked = checkOutgoing(from, body);
   if (!checked.success) return checked;
-  const created = createSession(dir, auth, engine);
+  const created = createSession(dir, auth, engine, undefined, true);
   if (!created.success) return created;
   const target = sessions.get(created.data.id);
   if (typeof body.name === "string" && body.name.trim()) {
