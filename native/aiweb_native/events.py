@@ -1,5 +1,7 @@
 """Server events (the /events stream) and agent UI requests. Mixed into MainWindow."""
 
+import time
+
 from . import dialogs
 from .client import CommandError
 
@@ -55,6 +57,8 @@ class Events:
             self.composer.set_hint(f"{n} message{'s' if n > 1 else ''} queued for {self.agent_name()}" if n else None)
         elif kind in ("compaction_start", "compaction_end", "auto_retry_start", "aiweb_notice", "extension_error"):
             self.notice(e)
+        elif kind == "aiweb_command_result":
+            self.command_result(e)
         elif kind == "thinking_level_changed" and e.get("level") in getattr(self, "levels", []):
             self.syncing = True
             self.thinking.set_selected(self.levels.index(e["level"]))
@@ -75,6 +79,21 @@ class Events:
         elif kind == "extension_error":
             self.chat.system(f"Extension error: {e.get('error')}", True)
         self.chat.to_end()
+
+    def command_result(self, e):
+        """A typed /command's result (slash-commands.mjs); one that changed the chat reloads it first."""
+        line = e.get("error") or e.get("text") or f"/{e.get('command')} done."
+        if not e.get("reload"):
+            self.chat.system(line, bool(e.get("error")))
+            return self.chat.to_end()
+        self.recent_result = (e.get("sid"), line, bool(e.get("error")), time.monotonic())
+        self.activate(self.active)
+
+    def replay_result(self, sid):
+        """Shows a recent chat-changing /command result again after a reload (pi's restart also reloads)."""
+        r = getattr(self, "recent_result", None)
+        if r and r[0] == sid and time.monotonic() - r[3] < 20:
+            self.chat.system(r[1], r[2])
 
     def ui_request(self, r):
         def reply(**fields):

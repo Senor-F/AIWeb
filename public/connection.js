@@ -135,6 +135,7 @@ async function loadHistory() {
   for (const m of messages) renderMessage(m);
   chatIsEmpty = !messages.some((m) => m.role === "user");
   if (chatIsEmpty) systemLine("New chat. Ask Pi anything about this folder.");
+  replayCommandResult();
   scrollToEnd(true);
   await askResync();
 }

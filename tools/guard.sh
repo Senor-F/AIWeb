@@ -18,6 +18,7 @@ if [ "$mode" = full ]; then
 	step tests node tests/asks.test.mjs
 	step notice node tests/notice.test.mjs
 	step restart node tests/restart.test.mjs
+	step slash node tests/slash.test.mjs
 fi
 
 if [ $fail = 1 ]; then echo "guard: FAIL ($steps )"; exit 1; fi

@@ -21,13 +21,15 @@ import {
   newSession,
   openFilesExcept,
   publishNotice,
-  publishSessions,
   refreshAuthStatus,
   sessionStats,
   sessions,
   sessionsRecord,
 } from "./sessions.mjs";
 import { saveUpload } from "./uploads.mjs";
+import { refreshChatName, runSlash } from "./slash-commands.mjs";
+
+const SLASH_TYPES = new Set(["prompt", "steer", "follow_up"]);
 import { acceptPeerList } from "./peer-messages.mjs";
 import { askPeers, machineName } from "./peers.mjs";
 import { exportUsage, setBudget, usageStart, usageSummary } from "./usage-store.mjs";
@@ -105,14 +107,12 @@ async function runCommand(command) {
     if (rest.keep) rememberName(session, rest.name);
     delete rest.keep;
   }
-  const result = await session.send(rest);
-  if (session.engine === "pi" && rest.type === "new_session" && result.success) {
-    // A fresh chat has no name yet; keep the session list in step.
-    const state = await session.send({ type: "get_state" });
-    session.name = state.data?.sessionName || "";
-    await applySticky(session);
-    publishSessions();
+  if (session.engine === "pi" && SLASH_TYPES.has(rest.type)) {
+    const handled = await runSlash(session, rest); // typed /commands; null: an ordinary message
+    if (handled) return handled;
   }
+  const result = await session.send(rest);
+  if (session.engine === "pi" && rest.type === "new_session" && result.success) await refreshChatName(session);
   return result;
 }
 

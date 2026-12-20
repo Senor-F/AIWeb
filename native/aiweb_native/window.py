@@ -264,6 +264,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
             self.chat_empty = not any(m.get("role") == "user" for m in messages)
             if self.chat_empty:
                 self.chat.system(f"New chat. Ask {self.agent_name()} anything about this folder.")
+            self.replay_result(sid)
             self.chat.to_end()
             self.replay_asks(asks)
 

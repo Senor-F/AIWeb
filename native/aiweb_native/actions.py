@@ -107,7 +107,7 @@ class Actions:
             if self.busy:
                 cmd["streamingBehavior"] = "steer"
             result = self.client.command(cmd)
-            if name_it:
+            if name_it and not (result or {}).get("command"):  # a /command names nothing
                 try:
                     self.client.command({"type": "set_session_name", "name": " ".join(message.split())[:48]})
                 except Exception:  # noqa: BLE001 - a name is only a nicety

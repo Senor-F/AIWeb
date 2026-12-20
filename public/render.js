@@ -243,6 +243,21 @@ function onAssistantUpdate(ev) {
   }
 }
 
+// Typed /command results (slash-commands.mjs). One that changed the chat reloads it and is shown
+// again after any reload in the next 20 s (pi's own restart notice also reloads).
+const recentResults = new Map(); // sid -> { line, error, at }
+function commandResult(e) {
+  const line = e.error || e.text || `/${e.command} done.`;
+  if (!e.reload) return systemLine(line, Boolean(e.error));
+  recentResults.set(e.sid, { line, error: Boolean(e.error), at: Date.now() });
+  loadedId = null;
+  activate(activeId);
+}
+function replayCommandResult() {
+  const r = recentResults.get(activeId);
+  if (r && Date.now() - r.at < 20000) systemLine(r.line, r.error);
+}
+
 function handleEvent(e) {
   notifyEvent(e); // before the active-session filter: other sessions notify too
   if (e.type === "aiweb_ui_closed") return askDrop(e.id);
@@ -319,6 +334,9 @@ function handleEvent(e) {
       break;
     case "aiweb_notice":
       systemLine(e.text, e.error);
+      break;
+    case "aiweb_command_result":
+      commandResult(e);
       break;
     case "extension_error":
       systemLine(`Extension error: ${e.error}`, true);

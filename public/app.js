@@ -47,6 +47,7 @@ async function sendMessage(now) {
     pendingImages = [];
     attachmentsEl.replaceChildren();
     autosize();
+    if (result?.command) return; // a /command: its result arrives as an aiweb_command_result event
     if (result?.disposition === "started") setBusy(true);
     const current = activeSession();
     if (chatIsEmpty && message && current && !current.name) {
