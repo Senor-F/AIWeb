@@ -16,7 +16,7 @@ else todo sizes "shared codesize.py not found (set GUARD_HOME)"; fi
 
 # Tests (TESTS.md; mapping and budgets in tools/agents/project.md). Budgets in CPU s are the owner's decision:
 # empty = not set yet (testrun.py only logs and checks growth).
-budget_quick=""; budget_long=""
+budget_quick=5; budget_long=10   # owner 2026-12-20
 suite() { kind=$1; b=$2
 	if [ -f "$shared/testrun.py" ]; then
 		python3 "$shared/testrun.py" --name "aiweb-$kind" ${b:+--budget "$b" --fail-over-budget} -- node tests/run.mjs "$kind"

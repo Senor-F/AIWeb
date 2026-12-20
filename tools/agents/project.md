@@ -23,6 +23,5 @@
   distrobox). Probes never run in guard. Today: 4 quick cases (asks, notice, restart, slash), no long, no probe.
 - Measured 2026-12-20: before (4 serial `node` runs) 0.15-0.19 CPU s, 0.21 s wall; after (runner, 6 slots)
   0.2 CPU s, 0.1 s wall (testrun.py log). Quick twin of a long test: none needed yet.
-- Budgets (`budget_quick`, `budget_long` in tools/guard.sh, CPU s): **not set, owner decides**. Proposal:
-  quick 5 (0.2 measured, room for ~20 more cases), long 10 (until a long test exists; e.g. a private server
-  driven over HTTP with a fake pi, today done by hand).
+- Budgets (`budget_quick`, `budget_long` in tools/guard.sh, CPU s): quick 5, long 10 (owner 2026-12-20;
+  0.2 measured). Raising them is the owner's decision.
