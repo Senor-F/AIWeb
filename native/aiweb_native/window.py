@@ -90,6 +90,7 @@ class MainWindow(Gtk.ApplicationWindow, Actions, Events, MachineActions):
         session = Gio.Menu()
         session.append("New session…", "win.new-session")
         session.append("Rename session…", "win.rename")
+        session.append("Restart pi (reopen this chat)", "win.restart-pi")
         session.append("Close session", "win.close-session")
         menu.append_section(None, session)
         billing = Gio.Menu()

@@ -15,7 +15,7 @@
 - `receipts.mjs` | waitForReply: posts a target's reply (or stopped/closed/exited/timeout) back into the caller | receipt, waitForReply, reply, turn end
 - `agent-tools.mjs` | shared aiweb_* tool definitions and the agent GUIDE (descriptions, schemas, request bodies, result text) for pi and Claude Code | tools, aiweb_send, inspect, spawn, etiquette, guide, system prompt, agent manual
 - `aiweb-mcp.mjs` | dependency-free stdio MCP server giving Claude Code sessions the aiweb_* tools and the agent guide (instructions) | mcp, claude, tools, bridge, guide
-- `pi-session.mjs` | one `pi --mode rpc` process: start/restart, commands, history, billing switch | pi, rpc, Session, restart, checkAuth
+- `pi-session.mjs` | one `pi --mode rpc` process: start/restart, commands, history, billing switch, restart on the same chat (aiweb_restart_pi, reload extensions) | pi, rpc, Session, restart, reload, checkAuth
 - `history.mjs` | past pi chats in the session folder | history, past chats, jsonl
 - `claude-asks.mjs` | owner confirm dialogs for a Claude session's guard hook (/agent confirm): first answer wins, turn end refuses | confirm, guard, hook, ask, permission
 - `claude-session.mjs` | Claude Code session: stream-json to pi-style events, transcript reading | claude, transcript, resume, timestamp
@@ -91,6 +91,7 @@
 - `android/src/io/github/aiweb/android/Downloads.java` | viewer downloads via the system download manager | android, download
 - `tests/asks.test.mjs` | headless test: agent questions close everywhere once answered (pi-session asks + public/ask.js); run by guard.sh full | test, ask, question, dialog, stale
 - `tests/notice.test.mjs` | headless test: machine-wide notices (aiweb_notice command, e.g. nightly guard report) and the web alert; run by guard.sh full | test, notice, nightly, notification
+- `tests/restart.test.mjs` | headless test with a fake pi: "Restart pi" reopens the same chat in a new process, refused while busy, already restarting or stopped; run by guard.sh full | test, restart, reload, extension, fake pi
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
 - `tools/agents/project.md` | workflow add-on: build/test commands, limits, owner-first actions for agents | agents, workflow, advisor, subagent, project.md, QUESTION
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release

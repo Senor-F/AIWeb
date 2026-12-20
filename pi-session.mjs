@@ -48,6 +48,7 @@ export class Session {
     this.buffer = Buffer.alloc(0);
     this.restartTimer = null;
     this.closing = false;
+    this.restarting = false;
     this.agentKey = randomBytes(24).toString("base64url");
     this.sentMessages = []; // send times, for the message limit
     this.asks = new Map(); // open dialog request id -> { timer (or null), record } (record re-shown on session open)
@@ -238,13 +239,38 @@ export class Session {
 
   // Restart with the other login, then reopen the same chat so nothing is lost.
   async changeAuth(auth) {
-    const file = await this.currentFile();
+    await this.reopen(await this.currentFile(), auth);
+  }
+
+  // A new pi process on the same chat: extensions are read again (pi caches them per process).
+  // Refused while a turn runs or another restart is under way, so no reply is cut off.
+  async restart() {
+    if (this.restarting) return fail("Pi is already restarting.");
+    if (this.busy) return fail("Pi is still working: wait for the reply or stop it, then restart.");
+    if (!this.child) return fail("Pi is not running; it restarts by itself.");
+    this.restarting = true;
+    try {
+      const file = await this.currentFile();
+      if (!file) return fail("This session is not being saved, so a restart would lose the chat.");
+      if (this.busy) return fail("Pi is still working: wait for the reply or stop it, then restart.");
+      await this.reopen(file, this.auth);
+    } finally {
+      this.restarting = false;
+    }
+    return ok(this.info());
+  }
+
+  async reopen(file, auth) {
     this.closing = true;
     await this.stop();
     this.closing = false;
     this.auth = auth;
     this.start();
-    if (file && existsSync(file)) await this.send({ type: "switch_session", sessionPath: file });
+    if (file && existsSync(file)) {
+      await this.send({ type: "switch_session", sessionPath: file });
+      const state = await this.send({ type: "get_state" });
+      this.name = state.data?.sessionName || "";
+    }
     await applySticky(this);
     this.hooks.publish();
   }

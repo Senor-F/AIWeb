@@ -23,6 +23,7 @@ class Actions:
             "new-session": self.new_session,
             "rename": lambda: self.session() and self.rename(self.session()),
             "close-session": lambda: self.session() and self.close_session(self.session()),
+            "restart-pi": lambda: self.session() and self.restart_pi(self.session()),
             "toggle-sidebar": lambda: self.sidebar_toggle.set_active(not self.sidebar_toggle.get_active()),
             "toggle-files": lambda: self.files_toggle.set_active(not self.files_toggle.get_active()),
             "text-bigger": lambda: self.text_size.step(1),
@@ -242,6 +243,18 @@ class Actions:
             else f'Close the session "{session_label(s)}"? Its chat stays saved and can be reopened from past chats.'
         )
         dialogs.confirm(self, what, "Close session", lambda ok: ok and self.client.send({"type": "aiweb_close_session", "session": s["id"]}, None, self.error))
+
+    def restart_pi(self, s):
+        """New pi process on the same chat (loads changed extensions); the server refuses while pi works."""
+        if s.get("engine") != "pi":
+            return self.error("Only Pi sessions can be restarted this way")
+        if s.get("busy"):
+            return self.error(f'"{session_label(s)}" is still working: wait for the reply or stop it, then restart.')
+
+        def go():
+            self.client.send({"type": "aiweb_restart_pi", "session": s["id"]}, lambda _r: self.activate(self.active), self.error)
+
+        dialogs.confirm(self, f'Restart pi for "{session_label(s)}"? The chat is reopened; changed extensions load.', "Restart", lambda ok: ok and go())
 
     def move_folder(self):
         s = self.session()

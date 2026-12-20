@@ -90,6 +90,9 @@ async function runCommand(command) {
       if (!AUTH_MODES.includes(rest.auth)) return fail("Unknown billing mode");
       if (rest.auth !== session.auth) await session.changeAuth(rest.auth);
       return ok(session.info());
+    case "aiweb_restart_pi": // fresh pi process on the same chat, so changed extensions load
+      if (session.engine !== "pi") return fail("Only Pi sessions can be restarted this way");
+      return session.restart();
     case "aiweb_history":
       return session.history(await openFilesExcept(session));
     case "aiweb_resume":

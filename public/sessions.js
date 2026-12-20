@@ -170,6 +170,23 @@ function onSessions(e) {
   else updateActiveHeader();
 }
 
+// Row buttons: rename, restart pi (pi sessions only), close.
+function sessionButtons(s) {
+  const button = (text, cls, title, label, action) => {
+    const b = el("button", cls, text);
+    b.type = "button";
+    b.title = title;
+    b.setAttribute("aria-label", `${label} ${sessionLabel(s)}`);
+    b.addEventListener("click", action);
+    return b;
+  };
+  return [
+    button("✎", "close rename", "Rename this session", "Rename session", () => renameSession(s)),
+    ...(s.engine === "pi" ? [button("↻", "close rename", "Restart pi (reopen this chat, loads changed extensions)", "Restart pi for session", () => restartPi(s))] : []),
+    button("×", "close", "Close this session", "Close session", () => closeSession(s)),
+  ];
+}
+
 function renderSessions() {
   const list = $("sessionList");
   list.replaceChildren();
@@ -189,17 +206,7 @@ function renderSessions() {
       closeDrawer();
       if (s.id !== activeId) activate(s.id);
     });
-    const rename = el("button", "close rename", "✎");
-    rename.type = "button";
-    rename.title = "Rename this session";
-    rename.setAttribute("aria-label", `Rename session ${sessionLabel(s)}`);
-    rename.addEventListener("click", () => renameSession(s));
-    const close = el("button", "close", "×");
-    close.type = "button";
-    close.title = "Close this session";
-    close.setAttribute("aria-label", `Close session ${sessionLabel(s)}`);
-    close.addEventListener("click", () => closeSession(s));
-    li.append(open, rename, close);
+    li.append(open, ...sessionButtons(s));
     list.append(li);
   }
   $("sessionCount").textContent = `${sessions.length}/${maxSessions}`;
@@ -275,6 +282,22 @@ async function renameSession(s) {
   if (!clean || clean === s.name) return;
   try {
     await command({ type: "set_session_name", name: clean, keep: true, session: s.id });
+  } catch (err) {
+    systemLine(err.message, true);
+  }
+}
+
+// New pi process on the same chat; the server refuses while pi is working.
+async function restartPi(s) {
+  if (s.busy) return systemLine(`"${sessionLabel(s)}" is still working: wait for the reply or stop it, then restart.`, true);
+  if (!window.confirm(`Restart pi for "${sessionLabel(s)}"? The chat is reopened; changed extensions load.`)) return;
+  try {
+    await command({ type: "aiweb_restart_pi", session: s.id });
+    if (s.id === activeId) {
+      loadedId = null;
+      await activate(activeId);
+    }
+    systemLine(`Pi restarted for "${sessionLabel(s)}".`);
   } catch (err) {
     systemLine(err.message, true);
   }
