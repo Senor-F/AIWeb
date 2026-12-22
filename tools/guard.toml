@@ -1,0 +1,4 @@
+# Shared guard kit settings (~/.pi/agent/guard). Paths exempt from the size, debt and document checks:
+# only these, each with a reason (owner, 2026-12-22); INDEX notes such as "generated" exempt nothing.
+[index]
+exempt = []

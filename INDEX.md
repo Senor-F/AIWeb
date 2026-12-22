@@ -98,6 +98,7 @@
 - `tests/slash.test.mjs` | headless test with a fake pi: typed /commands mapped, passed through or refused; paths stay text; quick, run by tests/run.mjs | test, slash, command, fake pi
 - `tests/spawn-slot.test.mjs` | headless test with a fake pi: aiweb_spawn takes a free names.json slot, a stopped named session keeps its name and chat and stays wakeable; quick, run by tests/run.mjs | test, spawn, slot, names, stopped, wake, fake pi
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
+- `tools/guard.toml` | guard kit settings: exempt list, paths skipping size and doc checks | guard.toml, exempt, generated, third-party, size check
 - `tools/agents/project.md` | workflow add-on: build/test commands, limits, owner-first actions for agents | agents, workflow, advisor, subagent, project.md, QUESTION
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release
 - `android/build/` | build output; generated, run android/build.sh instead | android, apk, build
