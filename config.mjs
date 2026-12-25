@@ -103,7 +103,7 @@ function parseArgs(argv) {
           "Claude subscription (subscription, default folder ~/.pi/agent-subscription).\n" +
           "Sessions can also run Claude Code itself (engine claude), with its own login and settings.\n" +
           "Claude Code permission mode defaults to auto; anything that would need approval is denied.\n" +
-          "The page URL printed at start contains the access token.",
+          "In a terminal, the page URL printed at start contains the access token.",
       );
       process.exit(0);
     } else throw new Error(`Unknown option: ${arg}`);
@@ -121,7 +121,16 @@ function parseArgs(argv) {
 }
 
 export const opts = parseArgs(process.argv.slice(2));
-export const token = process.env.AIWEB_TOKEN || randomBytes(18).toString("base64url");
+const fixedToken = process.env.AIWEB_TOKEN;
+export const token = fixedToken || randomBytes(18).toString("base64url");
+delete process.env.AIWEB_TOKEN; // every agent inherits this environment; each gets only its own /agent key
+
+// The address printed at start. A fixed token stays out of service logs; a random one is only known from here.
+export function startLink(isTerminal) {
+  const host = opts.host === "0.0.0.0" ? "localhost" : opts.host;
+  const link = `http://${host.includes(":") ? `[${host}]` : host}:${opts.port}/`;
+  return fixedToken && !isTerminal ? `${link} (token: AIWEB_TOKEN)` : `${link}#t=${token}`;
+}
 
 export const ok = (data) => ({ type: "response", success: true, data });
 export const fail = (error) => ({ type: "response", success: false, error });

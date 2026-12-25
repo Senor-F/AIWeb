@@ -6,7 +6,7 @@
 
 import { createServer } from "node:http";
 import { basename, extname } from "node:path";
-import { ALLOWED_COMMANDS, AUTH_MODES, PUBLIC_DIR, fail, ok, opts, token } from "./config.mjs";
+import { ALLOWED_COMMANDS, AUTH_MODES, PUBLIC_DIR, fail, ok, opts, startLink } from "./config.mjs";
 import { applySticky, assignSlot, rememberChat, rememberName } from "./names.mjs";
 import { addDownload, fileInRoot, folderInRoot, listFiles, listFolders, sendDownload, sendFile } from "./files.mjs";
 import { mentionAction, peerMessageAction, runAgentRequest, sessionByAgentKey } from "./agent-api.mjs";
@@ -250,6 +250,5 @@ process.on("SIGTERM", shutdown);
 server.listen(opts.port, opts.host, () => {
   refreshAuthStatus();
   addSession(newSession(opts.cwd, opts.engine, opts.auth));
-  const shownHost = opts.host === "0.0.0.0" ? "localhost" : opts.host;
-  console.log(`AIWeb ready: http://${shownHost}:${opts.port}/#t=${token}`);
+  console.log(`AIWeb ready: ${startLink(process.stdout.isTTY)}`);
 });

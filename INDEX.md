@@ -2,9 +2,12 @@
 
 `path | what it does | search words`
 
-- `README.md` | usage, options, features, safety | docs, start, service, token
+- `README.md` | install, start, phone access, options, start at boot, safety | docs, start, service, systemd, token
+- `docs/features.md` | what each feature does: files, @-mention, agent tools, billing, stats, several machines (peers.json) | docs, features, peers, billing, notifications, commands
+- `docs/android.md` | Android app: install, use, build, agents on the phone (Termux) | docs, android, apk, termux, keystore
+- `LICENSE` | MIT licence | licence, license, mit
 - `server.mjs` | HTTP routes (/command /events /files /download /upload /folders /agent), page files, start-up and shutdown | server, route, STATIC, command, shutdown, listen, notice
-- `config.mjs` | command-line options, limits, allowed pi commands, token, ok/fail replies | options, args, limit, ALLOWED_COMMANDS, token
+- `config.mjs` | command-line options, limits, allowed pi commands, token (removed from the environment agents inherit), start link, ok/fail replies | startLink, options, args, limit, ALLOWED_COMMANDS, token
 - `http-util.mjs` | token and Host checks, JSON replies, request bodies, page files read from public/ (loadStatic, MIME) | token, host, send, body, static, mime
 - `files.mjs` | folders/files inside --root, Files panel and picker listings, file sending, one-off download links | root, folder, files, download
 - `names.mjs` | sticky session names per folder and slot (names.json: name, engine, auth, last chat), re-applied after new chat, resume, restart; stopped names | name, rename, sticky, slot, names.json, chat, stopped
@@ -98,6 +101,7 @@
 - `tests/restart.test.mjs` | headless test with a fake pi: "Restart pi" reopens the same chat in a new process, refused while busy, already restarting or stopped; quick, run by tests/run.mjs | test, restart, reload, extension, fake pi
 - `tests/slash.test.mjs` | headless test with a fake pi: typed /commands mapped, passed through or refused; paths stay text; quick, run by tests/run.mjs | test, slash, command, fake pi
 - `tests/spawn-slot.test.mjs` | headless test with a fake pi: aiweb_spawn takes a free names.json slot, a stopped named session keeps its name and chat and stays wakeable; quick, run by tests/run.mjs | test, spawn, slot, names, stopped, wake, fake pi
+- `tests/token-env.test.mjs` | headless test with a real server and a fake agent: AIWEB_TOKEN never reaches an agent's environment or a log; quick, run by tests/run.mjs | test, token, environment, leak, security
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
 - `tools/guard.toml` | guard kit settings: exempt list, paths skipping size and doc checks | guard.toml, exempt, generated, third-party, size check
 - `tools/debt.tsv` | readability debt baseline, may only fall (debt.py --update) | debt, ratchet, baseline

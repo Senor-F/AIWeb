@@ -20,7 +20,7 @@
 - Per-case CPU (`tests/cpu-exit.mjs`, /proc incl. reaped fake-pi children): quick over 1 CPU s fails, long over
   60 warns (TESTS.md defaults, unchanged). Fake pi = a small Node script written by the test into its own tmp dir.
 - `guard.sh full` runs `testrun.py --name aiweb-quick|aiweb-long -- node tests/run.mjs <kind>` (host node; no
-  distrobox). Probes never run in guard. Today: 5 quick cases (asks, notice, restart, slash, spawn-slot), no long, no probe.
+  distrobox). Probes never run in guard. Today: 6 quick cases (asks, notice, restart, slash, spawn-slot, token-env), no long, no probe.
 - Measured 2026-12-20: before (4 serial `node` runs) 0.15-0.19 CPU s, 0.21 s wall; after (runner, 6 slots)
   0.2 CPU s, 0.1 s wall (testrun.py log). Quick twin of a long test: none needed yet.
 - Budgets (`budget_quick`, `budget_long` in tools/guard.sh, CPU s): quick 5, long 10 (owner 2026-12-20;
