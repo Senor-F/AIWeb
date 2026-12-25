@@ -31,6 +31,7 @@
 - `native/aiweb-native` | native GTK 4 app launcher (no browser); `--cwd DIR` | native, gtk, desktop, launcher
 - `native/install-linux.sh` | app menu entry and icon for the native app (--remove) | install, desktop entry, menu, native
 - `native/aiweb_native/app.py` | Gtk.Application: settings, reuse or start the server, stop it on quit, notification click (app.open-session) | app, start, shutdown, server, open-session
+- `native/aiweb_native/__init__.py` | package marker, docstring only | package, init
 - `native/aiweb_native/machines.py` | saved other machines (name, Tailscale/LAN address, token) in machines.json, address parsing | machine, selector, zerotier, remote, token
 - `native/aiweb_native/machine_actions.py` | Machine menu section, switching machines, add/edit/remove | machine, switch, menu, remote
 - `native/aiweb_native/settings.py` | env file (token, host, port), server probe, private server start | settings, token, env, probe
@@ -99,6 +100,7 @@
 - `tests/spawn-slot.test.mjs` | headless test with a fake pi: aiweb_spawn takes a free names.json slot, a stopped named session keeps its name and chat and stays wakeable; quick, run by tests/run.mjs | test, spawn, slot, names, stopped, wake, fake pi
 - `tools/guard.sh` | project guard: sizes, docs, tests (quick or full, BASE); exit 2 = TODO steps | guard, check, test, merge gate
 - `tools/guard.toml` | guard kit settings: exempt list, paths skipping size and doc checks | guard.toml, exempt, generated, third-party, size check
+- `tools/debt.tsv` | readability debt baseline, may only fall (debt.py --update) | debt, ratchet, baseline
 - `tools/agents/project.md` | workflow add-on: build/test commands, limits, owner-first actions for agents | agents, workflow, advisor, subagent, project.md, QUESTION
 - `android/AIWeb.apk` | ready-made Android app, no default address; generated, run `AIWEB_HOST=0.0.0.0 android/build.sh` and copy instead | android, apk, download, release
 - `android/build/` | build output; generated, run android/build.sh instead | android, apk, build

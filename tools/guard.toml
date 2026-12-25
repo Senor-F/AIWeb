@@ -2,3 +2,8 @@
 # only these, each with a reason (owner, 2026-12-22); INDEX notes such as "generated" exempt nothing.
 [index]
 exempt = []
+
+[guard.full]
+# Budgets in CPU s: the owner's (2026-12-20).
+tests = 'python3 "$GUARD_HOME/testrun.py" --name aiweb-quick --budget 5 --fail-over-budget -- node tests/run.mjs quick'
+long = 'python3 "$GUARD_HOME/testrun.py" --name aiweb-long --budget 10 --fail-over-budget -- node tests/run.mjs long'
