@@ -1,5 +1,5 @@
 # written by debt.py --init/--update/--raise; metric<TAB>path<TAB>count; may only go down
-# metrics: packed multidecl long120 file500 fn40 clones
+# metrics: packed multidecl long120 file500 fn40 clones classfields classmethods
 clones	claude-session.mjs	43
 clones	history.mjs	19
 clones	pi-session.mjs	27
